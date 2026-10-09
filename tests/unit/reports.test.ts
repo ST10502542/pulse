@@ -113,6 +113,26 @@ describe("report payload", () => {
     expect(rows(ctx.workspaceId)).toHaveLength(0);
   });
 
+  it("8-13 days of data: the partly covered previous week gives n/a changes, not a misleading %", () => {
+    const data = [
+      ev({ date: "2026-09-23", customerId: "C", type: "new", amountCents: 10_000, country: "GB", product: "Growth" }), // Wed: Sep 21-27 only partly covered
+      ev({ date: "2026-09-29", customerId: "E", type: "new", amountCents: 30_000, country: "GB", product: "Growth" }),
+      ev({ date: "2026-10-04", customerId: "H", type: "trial" }),
+    ];
+    const ctx = seedEvents(makeWorkspace(), data);
+    const id = generateWeeklyReport(ctx, NOW, "keep")!;
+    const { payload } = getReport(ctx, id);
+    expect(payload.week.start).toBe("2026-09-28");
+    expect(payload.kpis.revenue).toEqual({ current: 30_000, previous: 10_000, change: null }); // was +200%
+    expect([payload.kpis.newCustomers.change, payload.kpis.trials.change, payload.kpis.churned.change]).toEqual([null, null, null]);
+    expect(payload.topProducts.map((p) => p.changePct)).toEqual([null]);
+    expect(payload.topCountries.map((c) => c.changePct)).toEqual([null]);
+    expect(listReports(ctx).find((r) => r.id === id)!.revenueChange).toBeNull();
+    // Data starting exactly on the previous Monday covers it fully, so the change is real.
+    const full = seedEvents(makeWorkspace(), [ev({ date: "2026-09-21", customerId: "Z", type: "trial" }), ...data]);
+    expect(getReport(full, generateWeeklyReport(full, NOW, "keep")!).payload.kpis.revenue.change).toBe(200);
+  });
+
   it("D7: Generate now is refused on the demo workspace, lazy generation still works", () => {
     const ctx = { ...seedEvents(makeWorkspace(), small), isDemo: true };
     expect(() => generateReportNow(ctx, NOW)).toThrow(expect.objectContaining({ code: "FORBIDDEN" }));

@@ -48,7 +48,7 @@ export function TopProducts({ products, periodLabel }: { products: DashboardData
                     </span>
                   </TableCell>
                   <TableCell data-numeric title={formatMoney(p.revenueCents)} className="px-0 text-right align-top font-medium">
-                    <span className="inline-block py-2.5"><span className="sm:hidden">{figureMoney(p.revenueCents)}</span><span className="max-sm:hidden">{formatMoney(p.revenueCents)}</span></span>
+                    <span className="inline-block py-2.5">{figureMoney(p.revenueCents)}</span>
                   </TableCell>
                   <TableCell className="pr-0 pl-2 text-right align-top">
                     <span className="inline-block py-2.5">

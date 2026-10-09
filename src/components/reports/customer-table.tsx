@@ -44,7 +44,7 @@ export function CustomerTable({ list, params }: { list: CustomerList; params: Re
             {head("product", "Product", "left", "max-md:hidden")}
             {head("country", "Country", "left", "max-md:hidden")}
             {head("mrr", "MRR", "right", valueHead ? "max-sm:hidden" : undefined)}
-            {head("status", "Status", "left", "max-sm:hidden")}
+            {head("status", "Status", "left", "pl-3 max-sm:hidden")}
             {valueHead && head("value", valueHead, "right")}
           </TableRow>
         </TableHeader>
@@ -66,7 +66,7 @@ export function CustomerTable({ list, params }: { list: CustomerList; params: Re
                 <span className="sm:hidden">{figureMoney(r.mrrCents)}</span>
                 <span className="max-sm:hidden">{formatMoney(r.mrrCents)}</span>
               </TableCell>
-              <TableCell className="pr-3 pl-0 max-sm:hidden">
+              <TableCell className="px-3 max-sm:hidden">
                 <span
                   className={cn(
                     "inline-flex h-5 items-center rounded-sm px-1.5 text-body-sm font-medium",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
+import { LoadDemoButton } from "@/components/dashboard/load-demo-button";
 import { BreakdownControls } from "@/components/reports/breakdown-controls";
 import { BreakdownHeadline, BreakdownTable } from "@/components/reports/breakdown-table";
 import { DrillBreadcrumb } from "@/components/reports/breadcrumb";
@@ -30,9 +31,12 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
           title="No data to report on yet"
           description="Load the demo dataset or import a CSV, then come back to break any number down."
           action={
-            <Link href="/dashboard" className={buttonVariants()}>
-              Go to dashboard
-            </Link>
+            <>
+              <LoadDemoButton hasData={false} isDemo={ctx.isDemo} />
+              <Link href="/import" className={buttonVariants({ variant: "secondary" })}>
+                Import CSV
+              </Link>
+            </>
           }
         />
       </>

@@ -16,7 +16,7 @@ const inPrevWeek = (offset: number) => iso(new Date(lastSunday.getTime() - 13 * 
 
 const H = "date,customer_id,segment,product,country,event_type,amount\n";
 const rows = [
-  [inPrevWeek(1), "P-1", "SMB", "Starter", "US", "new", "100.00"],
+  [inPrevWeek(0), "P-1", "SMB", "Starter", "US", "new", "100.00"], // Monday: the previous week is fully covered, so its change % is shown
   [inWeek(1), "W-1", "SMB", "Starter", "US", "new", "200.00"],
   [inWeek(2), "W-2", "SMB", "Growth", "GB", "new", "250.50"],
   [inWeek(6), "W-3", "SMB", "Growth", "GB", "trial", ""], // D7: data must end on that Sunday for the week to count

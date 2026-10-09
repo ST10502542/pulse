@@ -32,7 +32,6 @@ export type ReportPayload = {
     | { ok: false; reason: string };
 };
 
-const cmp = (current: number, previous: number): Cmp => ({ current, previous, change: changePct(current, previous) });
 
 /**
  * `today` is the workspace-local date. `weekRef` is the date whose latest complete Monday-Sunday week is reported (D7: the service passes the day after
@@ -42,6 +41,11 @@ export function buildReportPayload(l: Ledger, today: string, timezone: string, w
   const w = weekPeriod(weekRef);
   const { cur, prev } = w;
   const forecast = ledgerForecast(l, latestCompleteMonth(today));
+  // A previous week starting before the first event is only partly covered (8-13 days of data): its change % would mislead, so n/a.
+  // A drop to 0 stays exact (-100% whatever the uncovered days held).
+  const prevCovered = l.firstDate !== null && l.firstDate <= prev.start;
+  const known = (current: number) => prevCovered || current === 0;
+  const cmp = (current: number, previous: number): Cmp => ({ current, previous, change: known(current) ? changePct(current, previous) : null });
 
   return {
     week: { start: cur.start, end: cur.end, label: w.label },
@@ -57,10 +61,10 @@ export function buildReportPayload(l: Ledger, today: string, timezone: string, w
       mrrEndCents: mrrAt(l, cur.end),
       customersEnd: activeAt(l, cur.end),
     },
-    topProducts: topProducts(l, cur, prev, 5).map((p) => ({ name: p.name, isOther: p.isOther, revenueCents: p.revenueCents, sharePct: p.sharePct, changePct: p.changePct })),
+    topProducts: topProducts(l, cur, prev, 5).map((p) => ({ name: p.name, isOther: p.isOther, revenueCents: p.revenueCents, sharePct: p.sharePct, changePct: known(p.revenueCents) ? p.changePct : null })),
     topCountries: countryPerformance(l, cur, prev)
       .slice(0, 5)
-      .map((c) => ({ code: c.code, name: countryName(c.code), revenueCents: c.revenueCents, sharePct: c.sharePct, changePct: c.changePct })),
+      .map((c) => ({ code: c.code, name: countryName(c.code), revenueCents: c.revenueCents, sharePct: c.sharePct, changePct: known(c.revenueCents) ? c.changePct : null })),
     monthInReview,
     forecast,
   };

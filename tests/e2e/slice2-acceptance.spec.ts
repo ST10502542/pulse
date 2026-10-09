@@ -56,7 +56,7 @@ test.describe("SLICE-2 acceptance (QA)", () => {
     const n = await rows.count();
     expect(n).toBeGreaterThanOrEqual(1);
     expect(n).toBeLessThanOrEqual(6);
-    for (let i = 0; i < n; i++) await expect(rows.nth(i)).toContainText(/\$[\d,]+\.\d\d/);
+    for (let i = 0; i < n; i++) await expect(rows.nth(i)).toContainText(/\$[\d.,]+[KM]?/);
     if (n === 6) await expect(rows.nth(5)).toContainText("Other");
   });
 
