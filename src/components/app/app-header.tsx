@@ -1,3 +1,4 @@
+import { AskPulse } from "@/components/ask/ask-pulse";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { UserMenu } from "@/components/app/user-menu";
 import { Separator } from "@/components/ui/separator";
@@ -12,6 +13,7 @@ export function AppHeader({ userName, page = "Dashboard" }: { userName: string; 
         {page}
       </span>
       <div className="ml-auto flex items-center gap-1">
+        <AskPulse />
         <ThemeToggle />
         <UserMenu name={userName} />
       </div>

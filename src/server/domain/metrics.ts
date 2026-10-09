@@ -250,3 +250,55 @@ export function monthRanges(lastMonth: string, n: number): { month: string; star
     return { month, start: monthStart(month), end: monthEnd(month) };
   });
 }
+
+/** Is this customer active (covered) at the end of d? */
+export function isActiveAt(l: Ledger, customerId: string, d: string): boolean {
+  const c = l.customers.get(customerId);
+  return !!c && isLive(stateAt(c.states, d), d);
+}
+
+/** Revenue per customer in r (new + renewal rows). */
+export function customerRevenue(l: Ledger, r: Range): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of l.events) if ((e.type === "new" || e.type === "renewal") && inRange(e.date, r)) out.set(e.customerId, (out.get(e.customerId) ?? 0) + e.amountCents);
+  return out;
+}
+
+type Mv = { count: number; mrr: number };
+export type MrrMovements = { newBySegment: Record<Segment, Mv>; churn: Mv; expansion: Mv; contraction: Mv; reactivation: Mv };
+
+/**
+ * Event-based MRR movements in r, in monthly-equivalent cents (annual billings count amount/12, so an annual renewal at the same
+ * price is not expansion). Churn counts the MRR the customer had; expansion/contraction come from renewal MRR deltas.
+ */
+export function mrrMovements(l: Ledger, r: Range): MrrMovements {
+  const mv = (): Mv => ({ count: 0, mrr: 0 });
+  const out: MrrMovements = { newBySegment: { SMB: mv(), "Mid-Market": mv(), Enterprise: mv() }, churn: mv(), expansion: mv(), contraction: mv(), reactivation: mv() };
+  const add = (m: Mv, cents: number) => {
+    m.count++;
+    m.mrr += cents;
+  };
+  for (const e of l.events) {
+    if (!inRange(e.date, r)) continue;
+    if (e.role === "acquisition") add(out.newBySegment[e.segment], monthlyCents(e));
+    else if (e.role === "churn") add(out.churn, e.prevMrrCents);
+    else if (e.role === "reactivation") add(out.reactivation, monthlyCents(e));
+    else if (e.role === "renewal") {
+      const delta = monthlyCents(e) - e.prevMrrCents;
+      if (delta > 0) add(out.expansion, delta);
+      else if (delta < 0) add(out.contraction, -delta);
+    }
+  }
+  return out;
+}
+
+export type CountryRow = { code: string; revenueCents: number; sharePct: number; changePct: number | null };
+
+/** Countries with revenue > 0 in r, revenue desc then code asc. */
+export function countryPerformance(l: Ledger, r: Range, prev: Range): CountryRow[] {
+  const cur = revenueByKey(l, r, "country");
+  const before = revenueByKey(l, prev, "country");
+  const all = [...cur].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1] || cmp(a[0], b[0]));
+  const total = all.reduce((s, [, v]) => s + v, 0);
+  return all.map(([code, v]) => ({ code, revenueCents: v, sharePct: (v / total) * 100, changePct: changePct(v, before.get(code) ?? 0) }));
+}

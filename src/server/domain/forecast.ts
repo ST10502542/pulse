@@ -1,5 +1,6 @@
 // Revenue forecast. Pure and deterministic: >= 24 months -> additive Holt-Winters (season 12); 6..23 -> OLS line on the last <= 12 months.
 import { addMonths } from "./dates";
+import { monthRanges, monthlyRevenue, type Ledger } from "./metrics";
 
 export type ForecastPoint = { month: string; cents: number; lowCents: number; highCents: number };
 export type Forecast = { ok: true; points: ForecastPoint[] } | { ok: false; reason: string };
@@ -60,4 +61,15 @@ export function forecastRevenue(series: { month: string; cents: number }[], h = 
     return { month: addMonths(last, k), cents, lowCents: Math.max(0, Math.round(f - band)), highCents: Math.max(cents, Math.round(f + band)) };
   });
   return { ok: true, points };
+}
+
+const monthIndex = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1;
+
+/** Forecast from the ledger: monthly revenue from the first data month to lastMonth (36 months at most). Shared by dashboard and Ask Pulse. */
+export function ledgerForecast(l: Ledger, lastMonth: string): Forecast {
+  const firstMonth = l.firstDate?.slice(0, 7);
+  if (!firstMonth || firstMonth > lastMonth) return forecastRevenue([]);
+  const months = monthRanges(lastMonth, Math.min(36, monthIndex(lastMonth) - monthIndex(firstMonth) + 1)).map((m) => m.month);
+  const cents = monthlyRevenue(l, months);
+  return forecastRevenue(months.map((month, i) => ({ month, cents: cents[i] })));
 }

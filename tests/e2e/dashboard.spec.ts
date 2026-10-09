@@ -78,8 +78,8 @@ test.describe("SLICE-2 dashboard", () => {
     expect(n).toBeLessThanOrEqual(6);
     await expect(rows.first()).toContainText(/\d+(\.\d)?% of revenue/);
     await expect(rows.first()).toContainText(/[+-]?\d+(\.\d)?%|n\/a/);
-    // "Other" (when present) is plain text, not a link
-    await expect(section.getByRole("link")).toHaveCount(0);
+    // every product row links to the drill-down; "Other" (when present) is plain text
+    await expect(section.getByRole("link")).toHaveCount(n - (await section.getByText("Other", { exact: true }).count()));
   });
 
   test("keyboard: Tab reaches the period control and shows a focus ring", async ({ page }) => {

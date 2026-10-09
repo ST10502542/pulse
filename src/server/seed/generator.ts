@@ -3,6 +3,7 @@
 import { fmtChange, fmtPct } from "@/lib/format";
 import { addMonths, monthEnd, monthStart } from "@/server/domain/dates";
 import { acquisitions, activeAt, buildLedger, changePct, churn, mrrAt, revenue, SEGMENTS, type Ev, type Segment } from "@/server/domain/metrics";
+import { revenueBridge } from "@/server/insights/drivers";
 import { mulberry32 } from "./data";
 
 type Plan = { product: string; prices: number[] };
@@ -84,6 +85,8 @@ function attempt(anchor: string, salt: number): Ev[] {
   const emit = (m: number, c: { id: string; segment: Segment; product: string; country: string; day: number; annual: boolean }, type: Ev["type"], amountCents: number) =>
     events.push({ date: date(m, c.day), customerId: c.id, segment: c.segment, product: c.product, country: c.country, type, amountCents, billing: c.annual ? "annual" : "monthly" });
   const addCustomer = (r: NewRow, m: number, type: "new" | "renewal") => {
+    // D6.4: no annual plan renews in Q or P, so annual billing creates no timing swing in the planted comparison.
+    if ((m - Qi) % 12 === 0 || (m - Pi) % 12 === 0) r.annual = false;
     const c: Cust = { id: `CUS-${pad(++custSeq)}`, ...r, active: true, first: m };
     customers.push(c);
     emit(m, c, type, charge(c));
@@ -254,6 +257,14 @@ function selfCheck(events: Ev[], months: string[], Qi: number, Pi: number) {
     events.filter((e) => e.type === "new" && e.segment === "Enterprise" && e.date >= r.start && e.date <= r.end).reduce((n, e) => n + e.amountCents, 0);
   const drop = revenue(l, rq) - revenue(l, rp);
   if ((entMrr(rq) - entMrr(rp)) / drop < MIN_ACQ_SHARE) fail(`lost enterprise acquisition is only ${(((entMrr(rq) - entMrr(rp)) / drop) * 100).toFixed(1)}% of the drop`);
+  // D6.4/D6.5: under the billed-revenue bridge, churn is the largest negative line, annual timing is < 10% of the change, and new-customer revenue fell.
+  const b = revenueBridge(l, rp, rq);
+  const line = (k: string) => b.lines.find((x) => x.key === k)!.cents;
+  if (Math.abs(line("timing")) >= 0.1 * Math.abs(b.totalChange)) fail(`annual timing is ${line("timing")} of ${b.totalChange}`);
+  if (b.lines.some((x) => x.key !== "churn" && x.cents <= line("churn"))) fail("churn is not the largest negative line");
+  const newBy = (k: "new") => b.lines.filter((x) => x.key.startsWith(`${k}:`));
+  const newQ = events.filter((e) => e.type === "new" && e.date >= rq.start && e.date <= rq.end).reduce((n, e) => n + e.amountCents, 0);
+  if (newBy("new").reduce((n, x) => n + x.cents, 0) >= newQ) fail("new-customer revenue did not fall");
   months.forEach((mo, i) => {
     const r = range(i);
     const inMonth = events.filter((e) => e.date >= r.start && e.date <= r.end);

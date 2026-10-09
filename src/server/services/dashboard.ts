@@ -1,7 +1,8 @@
 import { latestCompleteMonth, monthStart, todayIn } from "@/server/domain/dates";
-import { forecastRevenue, type Forecast } from "@/server/domain/forecast";
+import { ledgerForecast, type Forecast } from "@/server/domain/forecast";
 import { activeAt, avgMonthlyChurn, changePct, churn, conversion, monthlyRevenue, monthRanges, mrrAt, pointsChange, revenue, topProducts, type ProductRow } from "@/server/domain/metrics";
 import { resolvePeriod, type PeriodKey } from "@/server/domain/period";
+import { reportHref } from "@/lib/report-params";
 import { loadLedger } from "./data";
 import type { Ctx } from "@/server/context";
 
@@ -16,7 +17,7 @@ export type Kpi = {
   change: number | null; // pct for money/count, points for rate
   goodWhenUp: boolean;
   spark: { month: string; value: number | null }[]; // last 12 complete months; null before the first data month
-  href: string; // SLICE-3
+  href: string; // drill-down link (reportHref)
 };
 
 export type DashboardData = {
@@ -32,8 +33,6 @@ export type DashboardData = {
   topProducts: (ProductRow & { href?: string })[];
   countries: { code: string; name: string; numeric: string | null; revenueCents: number; sharePct: number; changePct: number | null; href: string }[];
 };
-
-const monthIndex = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1;
 
 export function getDashboard(ctx: Ctx, periodKey: PeriodKey, now: Date): DashboardData {
   const ledger = loadLedger(ctx);
@@ -54,20 +53,13 @@ export function getDashboard(ctx: Ctx, periodKey: PeriodKey, now: Date): Dashboa
     ...k,
     change: k.kind === "rate" ? pointsChange(k.current, k.previous) : changePct(k.current, k.previous),
     spark: sp,
-    href: "",
+    href: reportHref({ metric: k.key === "conversion" ? "acquisition" : k.key, dim: "segment", period: periodKey }),
   });
   const avg = p.months.length > 1;
   const cur = p.cur;
   const prev = p.prev;
 
-  // Forecast series: first month with any event .. latest complete month, last 36 at most.
-  let forecast: Forecast = forecastRevenue([]);
-  if (firstMonth !== null && firstMonth <= lastMonth) {
-    const n = Math.min(36, monthIndex(lastMonth) - monthIndex(firstMonth) + 1);
-    const months = monthRanges(lastMonth, n).map((m) => m.month);
-    const cents = monthlyRevenue(ledger, months);
-    forecast = forecastRevenue(months.map((month, i) => ({ month, cents: cents[i] })));
-  }
+  const forecast = ledgerForecast(ledger, lastMonth);
 
   return {
     empty: !hasData,
@@ -88,7 +80,7 @@ export function getDashboard(ctx: Ctx, periodKey: PeriodKey, now: Date): Dashboa
     ],
     trend: last12.flatMap((m, i) => (live(m) ? [{ month: m.month, revenueCents: rev12[i] }] : [])),
     forecast,
-    topProducts: topProducts(ledger, cur, prev, 5), // href: left unset until SLICE-3/4 add drill-down links
+    topProducts: topProducts(ledger, cur, prev, 5).map((p) => (p.isOther ? p : { ...p, href: reportHref({ metric: "revenue", dim: "country", product: p.name, period: periodKey }) })),
     countries: [], // SLICE-4
   };
 }

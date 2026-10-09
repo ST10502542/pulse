@@ -21,6 +21,9 @@
   /* DESIGN.md scale has a 13px step Tailwind lacks: text-body-sm */
   --text-body-sm: 13px;
   --text-body-sm--line-height: 1.45;
+  /* DESIGN.md typography.answer */
+  --text-answer: 17px;
+  --text-answer--line-height: 1.6;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
