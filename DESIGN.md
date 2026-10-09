@@ -534,7 +534,7 @@ All components are shadcn base-nova on @base-ui, restyled through tokens only. U
 
 **Period segmented control.** `segmented-track` (muted, 32px) holding three links; the active one is a raised `surface` thumb with `shadow-card` and `aria-current="page"`. Keyboard: Tab to the group, each item is a link.
 
-**Ledger strip / KPI cell.** Each cell is a full `Link` (focus ring wraps the cell). Hover: `bg-muted/50` at 120ms. Contents: label, `figure-lg` value, `DeltaPill`, sparkline (`aria-hidden`, with an sr-only list of the 12 values). Rate KPIs show "3.1% -> 4.8%" in `body-sm` slate under the value, and the pill shows "+1.7 pts".
+**Ledger strip / KPI cell.** Each cell is a full `Link` (focus ring wraps the cell). Hover: `bg-muted/50` at 120ms. Contents: label, `figure-lg` value, `DeltaPill`, sparkline (`aria-hidden`, with an sr-only list of the 12 values). Rate KPIs show "3.1% → 4.8%" in `body-sm` slate (the arrow is `aria-hidden`, with an sr-only "to") under the value, and the pill shows "+1.7 pts".
 
 **DeltaPill.** `rounded-sm`, 20px tall, 6px horizontal padding, `numeric` type, an arrow icon at 12px + signed text ("+8.4%", "-17%", "+1.7 pts"). Variants: `delta-up-good`, `delta-down-bad`, and the same two when the direction is the bad one (churn up = `delta-down-bad` colours with an up arrow). `n/a` = `delta-neutral` with a Minus icon.
 
@@ -550,9 +550,9 @@ All components are shadcn base-nova on @base-ui, restyled through tokens only. U
 
 **Filter chips.** `rounded-sm`, `secondary` fill, "Segment: Enterprise" with an X icon; the whole chip is the remove link and has an accessible name ("Remove filter Segment: Enterprise").
 
-**Banners.** Stale data: `banner-warning` with an AlertTriangle icon and text "Your data ends on 14 Jun 2026." plus a link to Import.
+**Banners.** Stale data: `banner-warning` with an AlertTriangle icon and text "Your data ends on Jun 14, 2026." (dates always come from `formatDate`) plus a link to Import.
 
-**Rail.** `className="dark"` on the `<Sidebar>` root and on the mobile `SheetContent`, so every nested control uses dark tokens in both themes. Brand mark: a 24px `rail-primary` square (`rounded-md`) with a 2px pulse glyph, then "Pulse" in 15/600. Items: 32px tall, lucide icon 16px at 1.75 stroke, `rail-muted` text, active = `rail-accent` background + `on-rail-accent` text + a 2px teal bar on the left edge.
+**Rail.** `className="dark"` on the `<Sidebar>` root and on the mobile `SheetContent`, so every nested control uses dark tokens in both themes. Brand mark: a 24px `rail-primary` square (`rounded-md`) with a 2px pulse glyph, then "Pulse" in 16/600 (`text-base font-semibold`, on the type scale). Items: 32px tall, lucide icon 16px at 1.75 stroke, `rail-muted` text, active = `rail-accent` background + `on-rail-accent` text + a 2px teal bar on the left edge.
 
 **Icons.** lucide-react only, 16px in UI and 14px in pills, `strokeWidth={1.75}`. No emoji anywhere.
 

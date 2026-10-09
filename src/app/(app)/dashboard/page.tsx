@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
+import { DataBanner } from "@/components/dashboard/data-banner";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
+import { LoadDemoButton } from "@/components/dashboard/load-demo-button";
+import { buttonVariants } from "@/components/ui/button";
+import { requirePageCtx } from "@/server/context";
+import { parsePeriodKey } from "@/server/domain/period";
+import { getDashboard } from "@/server/services/dashboard";
+
+export const metadata = { title: "Dashboard" };
+export const dynamic = "force-dynamic";
+
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
+  const ctx = await requirePageCtx();
+  const { period } = await searchParams;
+  const d = getDashboard(ctx, parsePeriodKey(period), new Date());
+
+  if (d.empty) {
+    return (
+      <>
+        <PageHeader title={ctx.workspaceName} />
+        <EmptyState
+          title="No data yet"
+          description="Load the demo dataset to explore Pulse, or import your own CSV."
+          action={
+            <>
+              <LoadDemoButton hasData={false} isDemo={d.isDemo} />
+              <Link href="/import" className={buttonVariants({ variant: "secondary" })}>
+                Import CSV
+              </Link>
+            </>
+          }
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={ctx.workspaceName}
+        description={`${d.period.label} vs ${d.period.prevLabel}`}
+        actions={<LoadDemoButton hasData isDemo={d.isDemo} variant="outline" />}
+      />
+      {d.stale && d.dataEndsOn && <DataBanner dataEndsOn={d.dataEndsOn} />}
+      <KpiStrip kpis={d.kpis} prevLabel={d.period.prevLabel} />
+    </>
+  );
+}
