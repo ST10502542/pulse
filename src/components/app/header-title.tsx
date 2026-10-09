@@ -3,7 +3,11 @@
 import { usePathname } from "next/navigation";
 
 // Later slices append their routes here (same order as the sidebar).
-const TITLES: [prefix: string, title: string][] = [["/reports", "Reports"]];
+const TITLES: [prefix: string, title: string][] = [
+  ["/reports", "Reports"],
+  ["/import", "Import"],
+  ["/settings", "Settings"],
+];
 
 /** Current section name in the top bar. */
 export function HeaderTitle() {

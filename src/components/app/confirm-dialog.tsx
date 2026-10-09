@@ -18,8 +18,10 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   pending,
+  destructive = true,
   onConfirm,
 }: {
+  destructive?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -37,7 +39,7 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={onConfirm}>
+          <AlertDialogAction variant={destructive ? "destructive" : "default"} disabled={pending} onClick={onConfirm}>
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

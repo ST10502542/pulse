@@ -7,6 +7,11 @@ export function isValidTimeZone(tz: string) {
   }
 }
 
+/** The IANA zone list the settings page offers (`UTC` is not always in supportedValuesOf). */
+export const IANA_ZONES: ReadonlySet<string> = new Set([...Intl.supportedValuesOf("timeZone"), "UTC"]);
+/** Stricter than isValidTimeZone, which also accepts aliases like "est" and offsets. */
+export const isIanaTimeZone = (tz: string) => IANA_ZONES.has(tz);
+
 // Constructing a formatter costs ~70µs; dashboard aggregates call dateIn per row, so cache one per timezone.
 const formatters = new Map<string, Intl.DateTimeFormat>();
 

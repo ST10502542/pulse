@@ -24,7 +24,7 @@ seed: npm run db:seed         (first run: npm install && npm run setup && npm ru
 
 ## Architecture rules
 - Business logic lives in services. API routes stay thin.
-- Backend dirs: src/server/**, src/app/api/**, src/instrumentation.ts, scripts/**, drizzle/**, src/lib/**, public/sample-pulse.csv   Frontend dirs: src/app/** (not api), src/components/**, src/hooks/**   Tests: tests/unit/** (vitest), tests/e2e/** (playwright)
+- Backend dirs: src/server/**, src/app/api/**, src/instrumentation.ts, scripts/**, drizzle/**, src/lib/**   Frontend dirs: src/app/** (not api), src/components/**, src/hooks/**   Tests: tests/unit/** (vitest), tests/e2e/** (playwright)
 - Tenant data only via tenant(ctx) (src/server/db/tenant.ts); raw `@/server/db` imports only in src/server/db/**, auth.ts, context.ts, seed/**, scripts/** (tests/unit/tenant-guard.test.ts).
 - Every metric definition lives ONLY in src/server/domain/metrics.ts; dashboard, drill-down, Ask Pulse and weekly reports call it. Never re-derive.
 - All displayed percentages go through fmtPct/fmtChange in src/lib/format.ts.

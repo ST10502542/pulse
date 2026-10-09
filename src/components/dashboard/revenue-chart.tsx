@@ -111,7 +111,7 @@ export function RevenueChart({ trend, forecast, periodKey }: Pick<DashboardData,
           >
             <ComposedChart
               data={rows}
-              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+              margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
               accessibilityLayer
               className="cursor-pointer"
               onClick={(s) => {
@@ -132,7 +132,7 @@ export function RevenueChart({ trend, forecast, periodKey }: Pick<DashboardData,
                 tick={AXIS}
                 tickLine={false}
                 axisLine={{ stroke: "var(--chart-grid)" }}
-                interval="equidistantPreserveStart"
+                interval={rows.length <= 6 ? 0 : "equidistantPreserveStart"}
                 minTickGap={8}
                 tickMargin={8}
               />

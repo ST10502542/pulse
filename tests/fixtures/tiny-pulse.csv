@@ -1,0 +1,7 @@
+date,customer_id,segment,product,country,event_type,amount
+2026-07-03,T001,SMB,Starter,US,new,49.00
+2026-07-10,T002,Mid-Market,Growth,GB,trial,
+2026-08-03,T001,SMB,Starter,US,renewal,49.00
+2026-08-12,T002,Mid-Market,Growth,GB,new,199.00
+2026-09-03,T001,SMB,Starter,US,renewal,49.00
+2026-09-12,T002,Mid-Market,Growth,GB,renewal,199.00

@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3Icon, LayoutDashboardIcon, type LucideIcon } from "lucide-react";
+import { BarChart3Icon, LayoutDashboardIcon, SettingsIcon, UploadIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/app/logo";
@@ -20,6 +20,8 @@ import {
 const NAV: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
   { label: "Reports", href: "/reports", icon: BarChart3Icon },
+  { label: "Import", href: "/import", icon: UploadIcon },
+  { label: "Settings", href: "/settings", icon: SettingsIcon },
 ];
 
 export function AppSidebar() {
