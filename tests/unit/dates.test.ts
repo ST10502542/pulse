@@ -73,17 +73,17 @@ describe("period", () => {
 
   it("3 and 12 months; labels carry both years across a year boundary", () => {
     const q = resolvePeriod("3m", "2026-10-09");
-    expect(q.label).toBe("Jul – Sep 2026");
-    expect(q.prevLabel).toBe("Apr – Jun 2026");
+    expect(q.label).toBe("Jul to Sep 2026");
+    expect(q.prevLabel).toBe("Apr to Jun 2026");
     expect(q.cur).toEqual({ start: "2026-07-01", end: "2026-09-30" });
-    expect(resolvePeriod("12m", "2026-10-09").label).toBe("Oct 2025 – Sep 2026");
-    expect(resolvePeriod("3m", "2026-02-10").label).toBe("Nov 2025 – Jan 2026");
+    expect(resolvePeriod("12m", "2026-10-09").label).toBe("Oct 2025 to Sep 2026");
+    expect(resolvePeriod("3m", "2026-02-10").label).toBe("Nov 2025 to Jan 2026");
   });
 
   it("monthPeriod and weekPeriod", () => {
     expect(monthPeriod("2026-03")).toMatchObject({ key: "month", label: "March 2026", prevLabel: "February 2026" });
     const w = weekPeriod("2026-10-09");
-    expect(w.label).toBe("Sep 28 – Oct 4, 2026");
+    expect(w.label).toBe("Sep 28 to Oct 4, 2026");
     expect(w.prev).toEqual({ start: "2026-09-21", end: "2026-09-27" });
   });
 

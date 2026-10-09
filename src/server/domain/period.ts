@@ -20,7 +20,7 @@ function monthsLabel(first: string, last: string) {
   if (first === last) return `${FULL[Number(first.slice(5)) - 1]} ${first.slice(0, 4)}`;
   const fy = first.slice(0, 4);
   const ly = last.slice(0, 4);
-  return fy === ly ? `${mon(first)} – ${mon(last)} ${ly}` : `${mon(first)} ${fy} – ${mon(last)} ${ly}`;
+  return fy === ly ? `${mon(first)} to ${mon(last)} ${ly}` : `${mon(first)} ${fy} to ${mon(last)} ${ly}`;
 }
 
 const span = (last: string, n: number) => {
@@ -51,7 +51,7 @@ const dayLabel = (start: string, end: string) => {
   const [sy, sm, sd] = start.split("-").map(Number);
   const [ey, em, ed] = end.split("-").map(Number);
   const s = `${MONTHS[sm - 1]} ${sd}`;
-  return sy === ey ? `${s} – ${MONTHS[em - 1]} ${ed}, ${ey}` : `${s}, ${sy} – ${MONTHS[em - 1]} ${ed}, ${ey}`;
+  return sy === ey ? `${s} to ${MONTHS[em - 1]} ${ed}, ${ey}` : `${s}, ${sy} to ${MONTHS[em - 1]} ${ed}, ${ey}`;
 };
 
 /** The latest complete Monday-Sunday week vs the week before. */

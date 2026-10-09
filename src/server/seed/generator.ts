@@ -42,6 +42,7 @@ const CFG = {
   upRate: 0.03,
   downRate: 0.01,
   months: 24,
+  annualShare: 0.3, // share of customers with billing="annual" (charged 12x once a year; MRR = charge / 12), which is why Revenue != MRR
 };
 
 const hash = (s: string) => {
@@ -51,8 +52,9 @@ const hash = (s: string) => {
 };
 const pad = (n: number, w = 5) => String(n).padStart(w, "0");
 
-type Cust = { id: string; segment: Segment; product: string; price: number; country: string; day: number; active: boolean };
-type NewRow = { segment: Segment; product: string; price: number; country: string; day: number };
+type Cust = { id: string; segment: Segment; product: string; price: number; country: string; day: number; active: boolean; annual: boolean; first: number };
+type NewRow = { segment: Segment; product: string; price: number; country: string; day: number; annual: boolean };
+const charge = (c: { price: number; annual: boolean }) => c.price * 100 * (c.annual ? 12 : 1);
 
 function attempt(anchor: string, salt: number): Ev[] {
   const rng = mulberry32(((20261009 ^ hash(anchor)) + salt * 7919) | 0);
@@ -68,7 +70,7 @@ function attempt(anchor: string, salt: number): Ev[] {
     const p = pick(CATALOG[segment]);
     return { product: p.product, price: pick(p.prices) };
   };
-  const newRow = (segment: Segment): NewRow => ({ segment, ...plan(segment), country: country(), day: 1 + int(28) });
+  const newRow = (segment: Segment): NewRow => ({ segment, ...plan(segment), country: country(), day: 1 + int(28), annual: rng() < CFG.annualShare });
   const steps = (c: Cust) => CATALOG[c.segment].find((p) => p.product === c.product)!.prices;
 
   const months = Array.from({ length: CFG.months }, (_, i) => addMonths(anchor, i - (CFG.months - 1)));
@@ -79,12 +81,12 @@ function attempt(anchor: string, salt: number): Ev[] {
   let custSeq = 0;
   let trialSeq = 0;
   const date = (m: number, day: number) => `${months[m]}-${pad(day, 2)}`;
-  const emit = (m: number, c: { id: string; segment: Segment; product: string; country: string; day: number }, type: Ev["type"], amountCents: number) =>
-    events.push({ date: date(m, c.day), customerId: c.id, segment: c.segment, product: c.product, country: c.country, type, amountCents });
+  const emit = (m: number, c: { id: string; segment: Segment; product: string; country: string; day: number; annual: boolean }, type: Ev["type"], amountCents: number) =>
+    events.push({ date: date(m, c.day), customerId: c.id, segment: c.segment, product: c.product, country: c.country, type, amountCents, billing: c.annual ? "annual" : "monthly" });
   const addCustomer = (r: NewRow, m: number, type: "new" | "renewal") => {
-    const c: Cust = { id: `CUS-${pad(++custSeq)}`, ...r, active: true };
+    const c: Cust = { id: `CUS-${pad(++custSeq)}`, ...r, active: true, first: m };
     customers.push(c);
-    emit(m, c, type, r.price * 100);
+    emit(m, c, type, charge(c));
     return c;
   };
   const trials = (m: number, n: number) => {
@@ -100,7 +102,7 @@ function attempt(anchor: string, salt: number): Ev[] {
   for (let i = 0; i < CFG.opening; i++) {
     const r = rng();
     const segment = r < CFG.openingMix[0] ? SEGMENTS[0] : r < CFG.openingMix[0] + CFG.openingMix[1] ? SEGMENTS[1] : SEGMENTS[2];
-    customers.push({ id: `CUS-${pad(++custSeq)}`, segment, ...plan(segment), country: country(), day: 1 + int(28), active: true });
+    customers.push({ id: `CUS-${pad(++custSeq)}`, segment, ...plan(segment), country: country(), day: 1 + int(28), active: true, annual: false, first: 0 });
   }
 
   const newCounts = (m: number, prevEnt: number): Record<Segment, number> => {
@@ -134,27 +136,28 @@ function attempt(anchor: string, salt: number): Ev[] {
 
   for (let m = 0; m < CFG.months; m++) {
     const start = customers.filter((c) => c.active); // active at the start of the month
+    const due = start.filter((c) => !c.annual || (m - c.first) % 12 === 0); // annual customers bill (and can churn) once a year
     const jitter = range(0.9, 1.1);
     const normal = m < Qi;
 
     // 1. Churn / renewal of customers already active.
     let churners: Set<Cust>;
     if (normal) {
-      churners = new Set(start.filter((c) => rng() < CFG.churnP[c.segment] * jitter));
+      churners = new Set(due.filter((c) => rng() < CFG.churnP[c.segment] * jitter * (c.annual ? 12 : 1)));
     } else if (m === Qi) {
-      churners = new Set(weightedPick(start, churnCount(start.length, "3.1%"), (c) => CFG.churnP[c.segment]));
+      churners = new Set(weightedPick(due, churnCount(start.length, "3.1%"), (c) => CFG.churnP[c.segment]));
     } else {
       churners = new Set(); // P: chosen after the new rows are known (revenue target)
     }
     if (m === Pi) {
       const cP = churnCount(start.length, "4.8%");
       const qRev = events.filter((e) => e.date >= monthStart(months[Qi]) && e.date <= monthEnd(months[Qi]) && (e.type === "new" || e.type === "renewal")).reduce((n, e) => n + e.amountCents, 0);
-      const baseRenewals = start.reduce((n, c) => n + c.price * 100, 0);
-      const newP = qNewForP(qNew).reduce((n, r) => n + r.price * 100, 0);
+      const baseRenewals = due.reduce((n, c) => n + charge(c), 0);
+      const newP = qNewForP(qNew).reduce((n, r) => n + r.price * 100, 0); // Q/P new rows are always monthly plans
       const wantSum = baseRenewals + newP - Math.round(qRev * 0.916); // sum of churners' MRR that lands exactly on -8.4%
-      churners = chooseP(start, cP, wantSum, baseRenewals + newP, qRev);
+      churners = chooseP(due, cP, wantSum, baseRenewals + newP, qRev);
     }
-    for (const c of start) {
+    for (const c of due) {
       if (churners.has(c)) {
         emit(m, c, "churn", 0);
         c.active = false;
@@ -167,7 +170,7 @@ function attempt(anchor: string, salt: number): Ev[] {
         if (r < CFG.upRate && i < prices.length - 1) c.price = prices[i + 1];
         else if (r > 1 - CFG.downRate && i > 0) c.price = prices[i - 1];
       }
-      emit(m, c, "renewal", c.price * 100);
+      emit(m, c, "renewal", charge(c));
     }
 
     // 2. New customers and trials.
@@ -181,6 +184,7 @@ function attempt(anchor: string, salt: number): Ev[] {
       for (const s of SEGMENTS) for (let i = 0; i < counts[s]; i++) rows.push(newRow(s));
       if (m === Qi) {
         // The 8 largest Enterprise deals sit last, so the 39 that repeat in P are the smaller ones ("lost the big deals").
+        for (const r of rows) r.annual = false; // keeps Q and P new revenue exact (P copies Q)
         const ent = rows.filter((r) => r.segment === "Enterprise").sort((a, b) => a.price - b.price);
         for (const r of ent.slice(-(CFG.entQ - CFG.entP))) Object.assign(r, { product: "Enterprise Suite", price: 8000 }); // the lost deals were the biggest
         qNew = [...rows.filter((r) => r.segment !== "Enterprise"), ...ent];
@@ -201,7 +205,7 @@ function attempt(anchor: string, salt: number): Ev[] {
   /** Hill-climb: swap one churner for one non-churner until the revenue change displays "-8.4%". */
   function chooseP(start: Cust[], count: number, wantSum: number, revWithoutChurn: number, qRev: number): Set<Cust> {
     const shows = (sum: number) => fmtChange(changePct(revWithoutChurn - sum, qRev)) === "-8.4%";
-    const mrr = (c: Cust) => c.price * 100;
+    const mrr = charge;
     const chosen = weightedPick(start, count, (c) => (c.segment === "Enterprise" ? 3 : 1));
     const inSet = new Set(chosen);
     const rest = start.filter((c) => !inSet.has(c));
@@ -256,12 +260,15 @@ function selfCheck(events: Ev[], months: string[], Qi: number, Pi: number) {
     for (const t of ["trial", "new", "renewal", "churn"] as const) if (!inMonth.some((e) => e.type === t)) fail(`${mo} has no ${t} rows`);
     if (revenue(l, r) <= 0) fail(`${mo} has no revenue`);
   });
+  const mrrP = mrrAt(l, range(Pi).end);
+  if (Math.abs(revenue(l, rp) - mrrP) / mrrP < MIN_REV_MRR_GAP) fail("revenue and MRR are too close to tell apart");
   if (mrrAt(l, monthEnd(months[Qi - 1])) <= mrrAt(l, monthEnd(months[0]))) fail("MRR did not grow");
   if (activeAt(l, monthEnd(months[Qi - 1])) < 1000) fail("base below 1000 customers");
   if (events.length > 150_000) fail("too many rows");
 }
 
 export const MIN_ACQ_SHARE = 0.3;
+const MIN_REV_MRR_GAP = 0.02;
 
 /** 24 months of events ending at `anchorMonth` (YYYY-MM). Same anchor -> identical output. */
 export function generateDemoEvents(anchorMonth: string): Ev[] {

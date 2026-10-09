@@ -32,6 +32,19 @@ describe("generateDemoEvents", () => {
     expect(mrrAt(l, monthEnd(addMonths(ANCHOR, -2)))).toBeGreaterThan(mrrAt(l, monthEnd(addMonths(ANCHOR, -23))));
   });
 
+  it("Revenue and MRR differ in every month of the last year (annual plans billed upfront)", () => {
+    const l = buildLedger(rows);
+    expect(rows.some((e) => e.billing === "annual" && e.type === "renewal")).toBe(true);
+    const share = new Set(rows.filter((e) => e.billing === "annual").map((e) => e.customerId)).size / new Set(rows.filter((e) => e.type !== "trial").map((e) => e.customerId)).size;
+    expect(share).toBeGreaterThan(0.2);
+    expect(share).toBeLessThan(0.4);
+    for (let i = 12; i < 24; i++) {
+      const month = addMonths(ANCHOR, i - 23);
+      const rev = revenue(l, { start: `${month}-01`, end: monthEnd(month) });
+      expect(rev, month).not.toBe(mrrAt(l, monthEnd(month)));
+    }
+  });
+
   it("stays within the row cap and keeps trial/churn amounts at zero", () => {
     expect(rows.length).toBeLessThanOrEqual(150_000);
     expect(rows.filter((e) => (e.type === "trial" || e.type === "churn") && e.amountCents !== 0)).toEqual([]);

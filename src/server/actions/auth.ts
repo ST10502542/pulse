@@ -25,7 +25,7 @@ export const signUp = defineAction(
         headers: await headers(),
       });
     } catch {
-      throw new AppError("CONFLICT", "Account created. Please sign in.");
+      throw new AppError("ACCOUNT_CREATED", "Account created. Please sign in.");
     }
     redirect("/dashboard");
   },

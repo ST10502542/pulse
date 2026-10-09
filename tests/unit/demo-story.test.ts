@@ -29,7 +29,7 @@ function recompute(anchor: string) {
         stat[m].churnMrr += active.get(e.customerId)!;
         active.delete(e.customerId);
       }
-    } else active.set(e.customerId, e.amountCents);
+    } else active.set(e.customerId, e.billing === "annual" ? e.amountCents / 12 : e.amountCents); // monthly equivalent
   }
   const rate = (m: string) => (100 * stat[m].churned) / stat[m].base;
   return { revQ: revenue(Q), revP: revenue(P), entQ: entNew(Q), entP: entNew(P), rateQ: rate(Q), rateP: rate(P), stat, P, Q };

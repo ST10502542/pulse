@@ -41,11 +41,11 @@ export function fmtPts(x: number | null) {
   return r === 0 ? "0 pts" : `${r > 0 ? "+" : "-"}${fmtNum1(Math.abs(r))} pts`;
 }
 
-/** "3.1% -> 4.8% (+1.7 pts)", with "n/a" for null parts. */
+/** "3.1% → 4.8% (+1.7 pts)", with "n/a" for null parts. */
 export function fmtRateChange(prev: number | null, cur: number | null) {
   const p = prev === null ? "n/a" : fmtPct(prev);
   const c = cur === null ? "n/a" : fmtPct(cur);
-  return `${p} -> ${c} (${fmtPts(prev === null || cur === null ? null : cur - prev)})`;
+  return `${p} → ${c} (${fmtPts(prev === null || cur === null ? null : cur - prev)})`;
 }
 
 /** Date-only strings have no timezone; `tz` is accepted for call-site symmetry. */

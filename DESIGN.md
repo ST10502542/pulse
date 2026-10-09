@@ -485,7 +485,7 @@ A 4px spacing grid; use Tailwind's default spacing steps only (1, 2, 3, 4, 5, 6,
 1. Page header: workspace name as `page-title` on the left, period segmented control (Last month, Last 3 months, Last 12 months) on the right; the comparison label ("vs Aug 2026") in `label` below the title.
 2. Stale-data banner if needed (`banner-warning`, full width).
 3. **Ledger strip:** one `kpi-strip` surface, five equal cells divided by 1px `border` rules. Each cell: label (12/500 slate), value (`figure-lg`), delta pill, a 28px-tall sparkline flush to the bottom. At 768-1279px it becomes a 3 + 2 grid; below 640px a 2-column grid with the fifth cell spanning both columns. Hairlines persist between cells at every width.
-4. A 12-column grid: revenue trend + forecast spans 8, top products spans 4. Stacks to one column under 1024px.
+4. A 12-column grid from 1280px up: revenue trend + forecast spans 7, top products spans 5, and both tiles share one height (the chart flexes to fill, never below 280px). Below 1280px the two stack in one column, because a 4-column products table cannot hold name, money and change beside a 232px rail.
 5. Geography: map spans 7, ranked country list spans 5. Under 1024px the list comes first and the map follows.
 
 **Drill-down (/reports).** Controls in a single row above the content (metric, dimension, period), filter chips directly below, a headline row with `figure-xl`, then the breakdown table. Tables scroll inside `overflow-x-auto` and never push the page sideways.
@@ -506,7 +506,8 @@ No glassmorphism, no glows, no gradients on surfaces. The only gradient in the p
 
 ### Motion
 
-Motion explains change; it never decorates. One easing family: `ease-out-quart` (cubic-bezier(.25,1,.5,1)) for entrances and state changes. Durations: `--dur-fast` 120ms (hover, press, pill colour), `--dur-base` 180ms (popover, dropdown, segmented indicator slide), `--dur-slow` 320ms (dialog, sheet), `--dur-count` 600ms (KPI number count-up, which runs once on first paint and on period change, never on hover).
+Motion explains change; it never decorates. One easing family: `ease-out-quart` (cubic-bezier(.25,1,.5,1)) for entrances and state changes. Durations: `--dur-fast` 120ms (hover, press, pill colour), `--dur-base` 180ms (popover, dropdown), `--dur-slow` 320ms (dialog, sheet), `--dur-count` 600ms (KPI number count-up, which runs once on first paint and on period change, never on hover).
+- The period segmented control swaps the thumb background at `--dur-fast`; it does not slide (each option is a link and the page re-renders).
 - Charts animate once on mount (Recharts `animationDuration={500}`, `animationEasing="ease-out"`) and not on tooltip interaction.
 - No looping animation anywhere except the pending spinner.
 - `prefers-reduced-motion: reduce` sets all durations to 0 (already in globals.css). Components must also pass `isAnimationActive={false}` to Recharts and skip the count-up (render the final value) when `useReducedMotion`/`matchMedia` says so.
@@ -538,9 +539,9 @@ All components are shadcn base-nova on @base-ui, restyled through tokens only. U
 
 **DeltaPill.** `rounded-sm`, 20px tall, 6px horizontal padding, `numeric` type, an arrow icon at 12px + signed text ("+8.4%", "-17%", "+1.7 pts"). Variants: `delta-up-good`, `delta-down-bad`, and the same two when the direction is the bad one (churn up = `delta-down-bad` colours with an up arrow). `n/a` = `delta-neutral` with a Minus icon.
 
-**Revenue chart.** `ComposedChart`, 280px tall desktop and 220px mobile. Actual: `chart-1` 2px line + gradient area. Forecast: `chart-1` 2px dashed line (`strokeDasharray="4 4"`) + range band at 12% opacity, with a vertical `chart-axis` dashed rule at the last actual month labelled "Forecast" in `label` type. Y axis compact money (`$1.2M`), at most 5 ticks, no axis line; X axis month abbreviations. Crosshair tooltip on hover and keyboard focus: `popover`, `shadow-pop`, month in `label`, values in `numeric` with full money formatting. Clickable points get `cursor-pointer` and a larger 16px invisible hit target.
+**Revenue chart.** `ComposedChart`, at least 280px tall on desktop (it flexes to match the products tile) and 220px on mobile. X ticks use `interval="equidistantPreserveStart"` so skipped months are always evenly spaced. The selected period is shaded on the chart (`ReferenceArea`, `muted` fill) so the period control and the chart visibly agree. Actual: `chart-1` 2px line + gradient area. Forecast: `chart-1` 2px dashed line (`strokeDasharray="4 4"`) + range band at 12% opacity, with a vertical `chart-axis` dashed rule at the last actual month labelled "Forecast" in `label` type. Y axis compact money (`$1.2M`), at most 5 ticks, no axis line; X axis month abbreviations. Crosshair tooltip on hover and keyboard focus: `popover`, `shadow-pop`, month in `label`, values in `numeric` with full money formatting. Clickable points get `cursor-pointer` and a larger 16px invisible hit target.
 
-**Top products and country list.** Ranked tables: name (left), revenue (right, tabular), share as a thin inline bar (`chart-1`, 4px tall, no background track) + percent, change as a DeltaPill. Rows are links with `table-row-hover`. "Other" is plain text in slate.
+**Top products and country list.** Ranked tables: name (left), revenue (right, tabular), share as a thin inline bar (`chart-1`, 4px tall, no background track, length relative to the largest named row, so it shows rank) + the exact percent beside it, change as a DeltaPill. Rows are links with `table-row-hover`. "Other" is plain text in slate.
 
 **Geo map.** Equal Earth projection on `surface`; countries with data are filled `seq-1`..`seq-5` by quintile with a 0.5px `surface` stroke between shapes; no-data countries are `seq-empty`. A compact legend (5 swatches with the quintile money ranges in `axis` type) sits under the map. Tooltip as the chart tooltip. The ranked list is always shown alongside; the map is never the only way to read the data.
 

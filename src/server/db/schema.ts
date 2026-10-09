@@ -1,5 +1,6 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { EVENT_TYPES, SEGMENTS } from "@/server/domain/metrics";
+import { sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { BILLINGS, EVENT_TYPES, SEGMENTS } from "@/server/domain/metrics";
 import type { ReportPayload } from "@/server/domain/report-payload";
 import { user } from "./auth-schema";
 
@@ -55,9 +56,10 @@ export const event = sqliteTable(
     product: text("product").notNull(),
     country: text("country").notNull(),
     type: text("type", { enum: EVENT_TYPES }).notNull(),
-    amountCents: integer("amount_cents").notNull(),
+    amountCents: integer("amount_cents").notNull(), // the amount actually billed
+    billing: text("billing", { enum: BILLINGS }).notNull().default("monthly"),
   },
-  (t) => [index("event_ws_date_idx").on(t.workspaceId, t.date)],
+  (t) => [index("event_ws_date_idx").on(t.workspaceId, t.date), check("event_billing_check", sql`${t.billing} in ('monthly','annual')`)],
 );
 
 export const report = sqliteTable(

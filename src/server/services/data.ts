@@ -20,7 +20,7 @@ export function loadLedger(ws: { workspaceId: string; dataVersion: number }): Le
   if (hit && hit.version === ws.dataVersion) return hit.ledger;
   const rows = tenant(ws)
     .select(
-      { date: event.date, customerId: event.customerId, segment: event.segment, product: event.product, country: event.country, type: event.type, amountCents: event.amountCents },
+      { date: event.date, customerId: event.customerId, segment: event.segment, product: event.product, country: event.country, type: event.type, amountCents: event.amountCents, billing: event.billing },
       event,
     )
     .all();

@@ -4,6 +4,8 @@ import { addDays, addMonths, monthEnd, monthStart } from "./dates";
 
 export const SEGMENTS = ["SMB", "Mid-Market", "Enterprise"] as const;
 export const EVENT_TYPES = ["trial", "new", "renewal", "churn"] as const;
+export const BILLINGS = ["monthly", "annual"] as const;
+export type Billing = (typeof BILLINGS)[number];
 export type Segment = (typeof SEGMENTS)[number];
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -14,13 +16,15 @@ export type Ev = {
   product: string;
   country: string;
   type: EventType;
-  amountCents: number;
+  amountCents: number; // always the amount actually billed
+  billing?: Billing; // absent = monthly
 };
 export type Range = { start: string; end: string }; // inclusive local dates
 export type Attrs = { segment: Segment; product: string; country: string };
 export type Role = "acquisition" | "churn" | "renewal" | "reactivation" | "ignored" | "trial";
 export type LEv = Ev & { prevMrrCents: number; wasActive: boolean; role: Role };
-export type State = { date: string; active: boolean; mrrCents: number; attrs: Attrs };
+/** `expires`: first date an annual billing no longer covers (billing date + 12 months); null for monthly / churned. */
+export type State = { date: string; active: boolean; mrrCents: number; attrs: Attrs; expires: string | null };
 export type Ledger = {
   events: LEv[];
   customers: Map<string, { states: State[] }>;
@@ -34,6 +38,20 @@ export function dollarsToCents(value: string): number {
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
 }
 
+/**
+ * Billing: `amount` is what was billed. Monthly: MRR = amount. Annual: MRR = round(amount / 12), and the customer stays
+ * active for 12 months after each billing (no churn or "other" in between).
+ */
+export const monthlyCents = (e: Pick<Ev, "billing" | "amountCents">) => (e.billing === "annual" ? Math.round(e.amountCents / 12) : e.amountCents);
+
+/** Same day-of-month 12 months later, clamped (Feb 29 -> Feb 28). */
+const coverageEnd = (date: string) => {
+  const m = addMonths(date.slice(0, 7), 12);
+  const d = `${m}-${date.slice(8)}`;
+  return d > monthEnd(m) ? monthEnd(m) : d;
+};
+const isLive = (s: State | undefined, d: string): s is State => !!s?.active && (s.expires === null || d < s.expires);
+
 const TYPE_ORDER: Record<EventType, number> = { trial: 0, new: 1, renewal: 2, churn: 3 };
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -43,15 +61,15 @@ export function buildLedger(input: Ev[]): Ledger {
       cmp(a.date, b.date) || cmp(a.customerId, b.customerId) || TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.amountCents - b.amountCents,
   );
   const customers: Ledger["customers"] = new Map();
-  const cur = new Map<string, { active: boolean; mrr: number; attrs: Attrs }>();
+  const cur = new Map<string, { active: boolean; mrr: number; expires: string | null; attrs: Attrs }>();
   const events: LEv[] = [];
   for (const e of sorted) {
     let c = customers.get(e.customerId);
     if (!c) customers.set(e.customerId, (c = { states: [] }));
     let s = cur.get(e.customerId);
-    if (!s) cur.set(e.customerId, (s = { active: false, mrr: 0, attrs: { segment: e.segment, product: e.product, country: e.country } }));
-    const prevMrrCents = s.mrr;
-    const wasActive = s.active;
+    if (!s) cur.set(e.customerId, (s = { active: false, mrr: 0, expires: null, attrs: { segment: e.segment, product: e.product, country: e.country } }));
+    const wasActive = s.active && (s.expires === null || e.date <= s.expires); // billing on the expiry day is a renewal
+    const prevMrrCents = wasActive ? s.mrr : 0;
     let role: Role;
     let changed = true;
     if (e.type === "trial") {
@@ -71,12 +89,14 @@ export function buildLedger(input: Ev[]): Ledger {
       if (e.type === "churn") {
         s.active = false;
         s.mrr = 0; // churn keeps the previous attrs
+        s.expires = null;
       } else {
         s.active = true;
-        s.mrr = e.amountCents;
+        s.mrr = monthlyCents(e);
+        s.expires = e.billing === "annual" ? coverageEnd(e.date) : null;
         s.attrs = { segment: e.segment, product: e.product, country: e.country };
       }
-      c.states.push({ date: e.date, active: s.active, mrrCents: s.mrr, attrs: s.attrs });
+      c.states.push({ date: e.date, active: s.active, mrrCents: s.mrr, attrs: s.attrs, expires: s.expires });
     }
     events.push({ ...e, prevMrrCents, wasActive, role });
   }
@@ -106,26 +126,51 @@ export function revenue(l: Ledger, r: Range): number {
   return sum;
 }
 
-export function mrrAt(l: Ledger, d: string): number {
-  let sum = 0;
-  for (const c of l.customers.values()) {
-    const s = stateAt(c.states, d);
-    if (s?.active) sum += s.mrrCents;
+// One pass over customers yields both MRR and active count; memoised per ledger + date (a dashboard asks for ~25 distinct dates, ~70 times).
+const snapCache = new WeakMap<Ledger, Map<string, { mrr: number; active: number }>>();
+function snapshot(l: Ledger, d: string): { mrr: number; active: number } {
+  let m = snapCache.get(l);
+  if (!m) snapCache.set(l, (m = new Map()));
+  let r = m.get(d);
+  if (!r) {
+    if (m.size >= 512) m.clear(); // bound memory: a long-lived cached ledger gains ~25 new dates per server day
+    let mrr = 0;
+    let active = 0;
+    for (const c of l.customers.values()) {
+      const s = stateAt(c.states, d);
+      if (isLive(s, d)) {
+        mrr += s.mrrCents;
+        active++;
+      }
+    }
+    m.set(d, (r = { mrr, active }));
   }
-  return sum;
+  return r;
 }
 
-export function activeAt(l: Ledger, d: string): number {
-  let n = 0;
-  for (const c of l.customers.values()) if (stateAt(c.states, d)?.active) n++;
-  return n;
-}
+export const mrrAt = (l: Ledger, d: string): number => snapshot(l, d).mrr;
+
+export const activeAt = (l: Ledger, d: string): number => snapshot(l, d).active;
 
 export function churn(l: Ledger, r: Range): { churned: number; base: number; rate: number | null } {
   let churned = 0;
   for (const e of l.events) if (e.role === "churn" && inRange(e.date, r)) churned++;
   const base = activeAt(l, addDays(r.start, -1));
   return { churned, base, rate: base === 0 ? null : (churned / base) * 100 };
+}
+
+/**
+ * Churn headline for a whole-month range: the mean of the monthly churn rates (months with no base are skipped).
+ * For a single month this equals churn(). Multi-month periods are labelled "Churn (avg / mo)" in the UI.
+ */
+export function avgMonthlyChurn(l: Ledger, r: Range): number | null {
+  const rates: number[] = [];
+  const last = r.end.slice(0, 7);
+  for (let m = r.start.slice(0, 7); m <= last; m = addMonths(m, 1)) {
+    const rate = churn(l, { start: monthStart(m), end: monthEnd(m) }).rate;
+    if (rate !== null) rates.push(rate);
+  }
+  return rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
 }
 
 export function conversion(l: Ledger, r: Range): { news: number; trials: number; rate: number | null } {
@@ -155,6 +200,48 @@ export const changePct = (cur: number | null, prev: number | null): number | nul
 
 export const pointsChange = (cur: number | null, prev: number | null): number | null =>
   cur === null || prev === null ? null : cur - prev;
+
+/** Revenue per month for the given YYYY-MM keys, in one pass over the events. */
+export function monthlyRevenue(l: Ledger, months: string[]): number[] {
+  const idx = new Map(months.map((m, i) => [m, i]));
+  const out = months.map(() => 0);
+  for (const e of l.events) {
+    if (e.type !== "new" && e.type !== "renewal") continue;
+    const i = idx.get(e.date.slice(0, 7));
+    if (i !== undefined) out[i] += e.amountCents;
+  }
+  return out;
+}
+
+/** Revenue in r grouped by a row attribute (the row's own segment/product/country). */
+export function revenueByKey(l: Ledger, r: Range, key: "segment" | "product" | "country"): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of l.events) if ((e.type === "new" || e.type === "renewal") && inRange(e.date, r)) out.set(e[key], (out.get(e[key]) ?? 0) + e.amountCents);
+  return out;
+}
+
+export type ProductRow = { name: string; revenueCents: number; sharePct: number; changePct: number | null; isOther: boolean };
+
+/** Products with revenue > 0 in r, revenue desc then name asc; top n plus an "Other" row for the rest. */
+export function topProducts(l: Ledger, r: Range, prev: Range, n = 5): ProductRow[] {
+  const cur = revenueByKey(l, r, "product");
+  const before = revenueByKey(l, prev, "product");
+  const all = [...cur].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1] || cmp(a[0], b[0]));
+  const total = all.reduce((s, [, v]) => s + v, 0);
+  const row = (name: string, revenueCents: number, prevCents: number, isOther = false): ProductRow => ({
+    name,
+    isOther,
+    revenueCents,
+    sharePct: (revenueCents / total) * 100,
+    changePct: changePct(revenueCents, prevCents),
+  });
+  const rows = all.slice(0, n).map(([name, v]) => row(name, v, before.get(name) ?? 0));
+  const rest = all.slice(n);
+  if (rest.length) {
+    rows.push(row("Other", rest.reduce((s, [, v]) => s + v, 0), rest.reduce((s, [k]) => s + (before.get(k) ?? 0), 0), true));
+  }
+  return rows;
+}
 
 /** n consecutive months ending at lastMonth, oldest first. */
 export function monthRanges(lastMonth: string, n: number): { month: string; start: string; end: string }[] {

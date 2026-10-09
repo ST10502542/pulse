@@ -3,6 +3,7 @@ import { fmtChange, fmtNum1, fmtPct, fmtPts, fmtRateChange, formatMoney, round1 
 import {
   acquisitions,
   activeAt,
+  avgMonthlyChurn,
   buildLedger,
   changePct,
   churn,
@@ -17,6 +18,63 @@ import { ev } from "../helpers";
 
 const SEP = { start: "2026-09-01", end: "2026-09-30" };
 const AUG = { start: "2026-08-01", end: "2026-08-31" };
+
+describe("annual billing (D1)", () => {
+  const l = buildLedger([
+    ev({ date: "2026-03-15", customerId: "A", type: "new", amountCents: 120_000, billing: "annual" }),
+    ev({ date: "2026-04-01", customerId: "M", type: "new", amountCents: 10_000 }),
+  ]);
+
+  it("revenue counts the billed amount, MRR counts amount / 12", () => {
+    expect(revenue(l, { start: "2026-03-01", end: "2026-03-31" })).toBe(120_000);
+    expect(mrrAt(l, "2026-03-31")).toBe(10_000);
+    expect(mrrAt(l, "2026-04-30")).toBe(20_000);
+  });
+
+  it("stays active for 12 months after billing, with no churn in between", () => {
+    expect(activeAt(l, "2027-03-14")).toBe(2);
+    expect(activeAt(l, "2027-03-15")).toBe(1); // coverage ended
+    expect(churn(l, { start: "2026-04-01", end: "2027-03-31" }).churned).toBe(0);
+  });
+
+  it("billing again on the expiry day is a renewal and extends coverage 12 months", () => {
+    const r = buildLedger([
+      ev({ date: "2026-03-15", customerId: "A", type: "new", amountCents: 120_000, billing: "annual" }),
+      ev({ date: "2027-03-15", customerId: "A", type: "renewal", amountCents: 240_000, billing: "annual" }),
+    ]);
+    expect(r.events[1]).toMatchObject({ role: "renewal", prevMrrCents: 10_000 });
+    expect(mrrAt(r, "2027-12-31")).toBe(20_000);
+    expect(activeAt(r, "2028-03-14")).toBe(1);
+  });
+
+  it("a churn event inside the term ends coverage; a lapsed annual customer renews as a reactivation", () => {
+    const c = buildLedger([
+      ev({ date: "2026-03-15", customerId: "A", type: "new", amountCents: 120_000, billing: "annual" }),
+      ev({ date: "2026-08-01", customerId: "A", type: "churn" }),
+    ]);
+    expect(activeAt(c, "2026-08-02")).toBe(0);
+    const lapsed = buildLedger([
+      ev({ date: "2026-03-15", customerId: "A", type: "new", amountCents: 120_000, billing: "annual" }),
+      ev({ date: "2027-05-01", customerId: "A", type: "renewal", amountCents: 120_000, billing: "annual" }),
+    ]);
+    expect(lapsed.events[1].role).toBe("reactivation");
+  });
+});
+
+describe("avgMonthlyChurn (D2)", () => {
+  it("is the mean of the monthly rates, equals churn() for one month", () => {
+    const base = Array.from({ length: 10 }, (_, i) => ev({ date: "2026-07-01", customerId: `C${i}`, type: "new", amountCents: 100 }));
+    const l = buildLedger([
+      ...base,
+      ev({ date: "2026-08-10", customerId: "C0", type: "churn" }), // Aug 1/10 = 10%
+      ev({ date: "2026-09-10", customerId: "C1", type: "churn" }), // Sep 1/9 = 11.11%
+      ev({ date: "2026-09-11", customerId: "C2", type: "churn" }), // Sep 2/9
+    ]);
+    expect(avgMonthlyChurn(l, AUG)).toBeCloseTo(churn(l, AUG).rate!, 9);
+    expect(avgMonthlyChurn(l, { start: "2026-08-01", end: "2026-09-30" })).toBeCloseTo((10 + (2 / 9) * 100) / 2, 9);
+    expect(avgMonthlyChurn(l, { start: "2020-01-01", end: "2020-02-29" })).toBeNull();
+  });
+});
 
 describe("metrics", () => {
   it("revenue sums new + renewal rows only", () => {
@@ -163,8 +221,8 @@ describe("format", () => {
     expect(fmtPts(-0.3)).toBe("-0.3 pts");
     expect(fmtPts(0.02)).toBe("0 pts");
     expect(fmtPts(null)).toBe("n/a");
-    expect(fmtRateChange(3.1, 4.8)).toBe("3.1% -> 4.8% (+1.7 pts)");
-    expect(fmtRateChange(null, 4.8)).toBe("n/a -> 4.8% (n/a)");
+    expect(fmtRateChange(3.1, 4.8)).toBe("3.1% → 4.8% (+1.7 pts)");
+    expect(fmtRateChange(null, 4.8)).toBe("n/a → 4.8% (n/a)");
     expect(formatMoney(123456789)).toBe("$1,234,567.89");
     expect(formatMoney(5)).toBe("$0.05");
   });

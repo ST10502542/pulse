@@ -4,6 +4,9 @@ import { PageHeader } from "@/components/app/page-header";
 import { DataBanner } from "@/components/dashboard/data-banner";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { LoadDemoButton } from "@/components/dashboard/load-demo-button";
+import { PeriodSelect } from "@/components/dashboard/period-select";
+import { RevenueChart } from "@/components/dashboard/revenue-chart";
+import { TopProducts } from "@/components/dashboard/top-products";
 import { buttonVariants } from "@/components/ui/button";
 import { requirePageCtx } from "@/server/context";
 import { parsePeriodKey } from "@/server/domain/period";
@@ -42,10 +45,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <PageHeader
         title={ctx.workspaceName}
         description={`${d.period.label} vs ${d.period.prevLabel}`}
-        actions={<LoadDemoButton hasData isDemo={d.isDemo} variant="outline" />}
+        actions={
+          <>
+            <PeriodSelect current={d.period.key} />
+            <LoadDemoButton hasData isDemo={d.isDemo} variant="outline" />
+          </>
+        }
       />
       {d.stale && d.dataEndsOn && <DataBanner dataEndsOn={d.dataEndsOn} />}
       <KpiStrip kpis={d.kpis} prevLabel={d.period.prevLabel} />
+      <div className="grid gap-4 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-7">
+          <RevenueChart trend={d.trend} forecast={d.forecast} periodKey={d.period.key} />
+        </div>
+        <div className="min-w-0 xl:col-span-5">
+          <TopProducts products={d.topProducts} periodLabel={d.period.label} />
+        </div>
+      </div>
     </>
   );
 }

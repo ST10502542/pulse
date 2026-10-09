@@ -22,9 +22,9 @@ export function SignupForm() {
   const error = state.result && !state.result.ok ? state.result.error : undefined;
   const fe = error?.fieldErrors ?? {};
   // A duplicate email comes back as CONFLICT without fieldErrors; show it under the email field.
-  const created = error?.code === "CONFLICT" && error.message.startsWith("Account created");
-  const emailError = fe.email?.[0] ?? (error?.code === "CONFLICT" && !created ? error.message : undefined);
-  const formError = error && !error.fieldErrors && error.code !== "CONFLICT" ? error.message : undefined;
+  const created = error?.code === "ACCOUNT_CREATED";
+  const emailError = fe.email?.[0] ?? (error?.code === "CONFLICT" ? error.message : undefined);
+  const formError = error && !error.fieldErrors && error.code !== "CONFLICT" && !created ? error.message : undefined;
   return (
     <div className="space-y-8">
       <div className="space-y-1.5">

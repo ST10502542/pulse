@@ -34,10 +34,11 @@ test.describe("SLICE-1 acceptance gaps", () => {
   });
 
   test("AC-S1-8 / AC-S2-2 demo numbers are stable across reloads and survive a bad period param", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" }); // no KPI count-up mid-read
     await page.goto("/login");
     await page.getByRole("button", { name: "Open demo" }).click();
     await page.waitForURL(/\/dashboard/);
-    const first = await page.getByLabel(/^Revenue, compared/).innerText();
+    const first =await page.getByLabel(/^Revenue, compared/).innerText();
     await page.goto("/dashboard?period=%3Cscript%3E");
     await expect(page.getByLabel(/^Revenue, compared/)).toBeVisible();
     expect(await page.getByLabel(/^Revenue, compared/).innerText()).toBe(first);
