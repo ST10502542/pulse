@@ -318,6 +318,11 @@
 }
 
 @media print {
+  /* dark prints with background graphics on would otherwise paint a black canvas frame */
+  html {
+    color-scheme: light !important;
+    background: #ffffff !important;
+  }
   :root, .dark {
     color-scheme: light;
     --background: #ffffff;
@@ -327,6 +332,24 @@
     --muted-foreground: #3d444d;
     --border: #c9ced5;
     --elev-card: none;
+    --positive: #15733c;
+    --positive-soft: #e0f7e5;
+    --negative: #be2323;
+    --negative-soft: #feedeb;
+    --muted: #edf0f4;
+    --chart-1: #018d87;
+  }
+  @page {
+    margin: 16mm;
+  }
+  /* the app shell collapses to the document: no rail gap, no inset padding */
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
   }
   body {
     background: #ffffff;

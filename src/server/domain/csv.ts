@@ -20,6 +20,8 @@ export type ImportSummary = {
   sample: Record<Column, string>[]; // first 10; `billing` is always filled (monthly when absent)
   warnings: { churnWithoutCustomer: number };
 };
+/** What POST /api/import?mode=preview returns: the summary plus whether the workspace already holds data. */
+export type PreviewSummary = ImportSummary & { hasData: boolean };
 export type CsvResult =
   | { ok: true; rows: Ev[]; summary: ImportSummary }
   | { ok: false; message: string; rowErrors: RowError[]; totalErrors: number };

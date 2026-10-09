@@ -50,7 +50,7 @@ seed: npm run db:seed         (first run: npm install && npm run setup && npm ru
 - 2026-10-09 (from nexusflow): tenant(ctx) exposes no raw db. Services use t.select(fields, table, ...conds) (workspace filter pre-applied; chain joins/orderBy), t.insertMany/updateWhere/deleteWhere, and t.transaction((t) => ...) (sync). `unscopedDb` is for src/server/db/** only (guard test fails otherwise); pre-tenant writes go in db/identity.ts.
 - 2026-10-09 (from nexusflow): Any join from t.select to another tenant table must also filter that table by workspaceId (the helper only scopes the base table).
 - 2026-10-09 (from nexusflow): Vitest files share one SQLite DB per file; filter every table assertion by workspaceId. (why: counts leaked across tests)
-- 2026-10-09 (from nexusflow): Overdue/at-risk/revenue rules come only from src/server/domain/{risk,metrics}.ts; dashboard, project badges and assistant all reuse them. Never re-derive.
+- 2026-10-09 (from nexusflow): Metric rules come only from src/server/domain/metrics.ts; dashboard, drill-down, Ask Pulse and weekly reports all reuse them. Never re-derive.
 - 2026-10-09 (from nexusflow): Rate limits: reserve the attempt BEFORE awaiting the password check and refund on success (why: check-then-await let parallel bursts bypass the cap). Client IP only via src/server/client-ip.ts (TRUST_PROXY).
 - 2026-10-09 (from nexusflow): Regexes on user input (assistant parser) must not nest optional/repeated groups; add a timing test with a 500-char adversarial input. (why: a cleanup regex was exponential)
 - 2026-10-09 (from nexusflow): shadcn here is base-nova on @base-ui: use `render={<Link/>}`, not asChild. Don't import non-component exports from a "use client" file into a server component; put constants in a plain module.

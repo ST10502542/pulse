@@ -10,8 +10,9 @@ export function compactMoney(cents: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(cents / 100);
 }
 
-/** Headline money from cents with 3 significant digits: "$2.04M", "$812K", "$9.40K", "$12.3". */
+/** Headline money from cents with 3 significant digits: "$2.04M", "$812K", "$9.40K", "$12.34" (exact below $999.50). */
 export function figureMoney(cents: number) {
+  if (Math.abs(cents) < 99_950) return formatMoney(cents);
   const v = Math.abs(cents) / 100;
   const units = [[1, ""], [1e3, "K"], [1e6, "M"], [1e9, "B"]] as const;
   let i = units.findLastIndex(([size]) => v >= size);

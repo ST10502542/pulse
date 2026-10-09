@@ -9,9 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { ImportSummary as BaseSummary, RowError } from "@/server/domain/csv";
+import type { PreviewSummary as ImportSummary, RowError } from "@/server/domain/csv";
 
-type ImportSummary = BaseSummary & { hasData?: boolean };
 type Failure ={ message: string; rowErrors: RowError[]; totalErrors: number };
 const MAX_BYTES = 10 * 1024 * 1024;
 const BAD_SIZE = "CSV files must be between 1 byte and 10 MB."; // same wording as the server

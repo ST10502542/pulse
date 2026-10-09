@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 // Later slices append their routes here (same order as the sidebar).
 const TITLES: [prefix: string, title: string][] = [
+  ["/reports/weekly", "Weekly reports"],
   ["/reports", "Reports"],
   ["/import", "Import"],
   ["/settings", "Settings"],

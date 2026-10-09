@@ -1,4 +1,4 @@
-import { parseEventsCsv, type RowError } from "@/server/domain/csv";
+import { parseEventsCsv, type PreviewSummary, type RowError } from "@/server/domain/csv";
 import { AppError, forbidden } from "@/server/errors";
 import { rateLimit } from "@/server/rate-limit";
 import { hasData, replaceEvents } from "@/server/services/data";
@@ -23,7 +23,7 @@ async function readAndParse(ctx: Ctx, file: File) {
   return result;
 }
 
-export async function previewImport(ctx: Ctx, file: File) {
+export async function previewImport(ctx: Ctx, file: File): Promise<PreviewSummary> {
   const { summary } = await readAndParse(ctx, file);
   return { ...summary, hasData: hasData(ctx) };
 }
