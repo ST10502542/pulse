@@ -1,0 +1,332 @@
+/* Pulse · design system "Tidewater Ledger" · source of truth: /DESIGN.md
+ * Ink-slate neutrals (hue ~250) + one deep-teal accent (hue ~190). Instrument Sans (wdth axis) + JetBrains Mono.
+ * Every value below was contrast-checked (WCAG 2.2 AA) and the chart palette was run through the dataviz
+ * validator in both themes (see .pipeline/design.md). Do not hand-edit a colour without re-running both.
+ * Components reference tokens only: no hex, rgb() or oklch() literals outside this file.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* type: load in src/app/layout.tsx with next/font/google
+     Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument-sans", axes: ["wdth"] })
+     JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" }) */
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* semantic deltas + status (always paired with an arrow/icon + sign + text) */
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--positive);
+
+  /* categorical chart palette: assign in this fixed order, never cycled, colour follows the entity */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+
+  /* sequential ramp (choropleth quintiles, heat cells): seq-1 = lowest, seq-5 = highest */
+  --color-seq-empty: var(--seq-empty);
+  --color-seq-1: var(--seq-1);
+  --color-seq-2: var(--seq-2);
+  --color-seq-3: var(--seq-3);
+  --color-seq-4: var(--seq-4);
+  --color-seq-5: var(--seq-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* shape: tight, instrument-like. buttons/inputs = lg, cards = xl, dialogs = 2xl */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
+  --radius-4xl: 22px;
+
+  --shadow-card: var(--elev-card);
+  --shadow-pop: var(--elev-pop);
+
+  /* motion: one easing family, three durations; reduced-motion block below zeroes them */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 8px;
+
+  --background: #f6f8fa;
+  --foreground: #111821;
+  --card: #ffffff;
+  --card-foreground: #111821;
+  --popover: #ffffff;
+  --popover-foreground: #111821;
+  --primary: #006966;
+  --primary-foreground: #ffffff;
+  --secondary: #edf0f4;
+  --secondary-foreground: #111821;
+  --muted: #edf0f4;
+  --muted-foreground: #58616d;
+  --accent: #e0f5f4;
+  --accent-foreground: #024745;
+  --destructive: #be2323;
+  --border: #dee2e7;
+  --input: #858d95;
+  --ring: #028380;
+
+  --positive: #15733c;
+  --positive-soft: #e0f7e5;
+  --negative: #be2323;
+  --negative-soft: #feedeb;
+  --warning: #915c08;
+  --warning-soft: #fff2d9;
+
+  /* teal, blue, orange, magenta, amber, violet, lime, sky (validated order, light, on --card) */
+  --chart-1: #018d87;
+  --chart-2: #3368d0;
+  --chart-3: #e4762c;
+  --chart-4: #cd4290;
+  --chart-5: #e1a01d;
+  --chart-6: #6c3faf;
+  --chart-7: #7baa2b;
+  --chart-8: #45aade;
+  --chart-grid: #e5e8ec;
+  --chart-axis: #6e757f;
+
+  --seq-empty: #edf0f4;
+  --seq-1: #68bfbc;
+  --seq-2: #27a6a3;
+  --seq-3: #008986;
+  --seq-4: #026a68;
+  --seq-5: #014d4b;
+
+  /* the rail is ink in BOTH themes (render <Sidebar className="dark"> so nested controls use dark tokens) */
+  --sidebar: #0d131b;
+  --sidebar-foreground: #d3d8de;
+  --sidebar-muted: #979faa;
+  --sidebar-primary: #55d6c7;
+  --sidebar-primary-foreground: #001b1c;
+  --sidebar-accent: #1f2834;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1f2731;
+  --sidebar-ring: #55d6c7;
+
+  --elev-card: 0 1px 2px rgb(16 24 34 / 0.04), 0 1px 1px rgb(16 24 34 / 0.03);
+  --elev-pop: 0 10px 28px -8px rgb(16 24 34 / 0.18), 0 2px 6px rgb(16 24 34 / 0.06);
+
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 320ms;
+  --dur-count: 600ms;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #090d13;
+  --foreground: #edf0f4;
+  --card: #0f151b;
+  --card-foreground: #edf0f4;
+  --popover: #161c24;
+  --popover-foreground: #edf0f4;
+  --primary: #55d6c7;
+  --primary-foreground: #001b1c;
+  --secondary: #191f26;
+  --secondary-foreground: #edf0f4;
+  --muted: #191f26;
+  --muted-foreground: #9ca6b1;
+  --accent: #082d2b;
+  --accent-foreground: #a3e7dd;
+  --destructive: #f66c69;
+  --border: #242931;
+  --input: #5f666f;
+  --ring: #2fc3b6;
+
+  --positive: #61da92;
+  --positive-soft: #0f2e1b;
+  --negative: #fc7a75;
+  --negative-soft: #401d1b;
+  --warning: #f5c25f;
+  --warning-soft: #38280a;
+
+  /* same eight hues re-stepped for the dark band (validated on --card #0f151b) */
+  --chart-1: #1ba79f;
+  --chart-2: #4e82e5;
+  --chart-3: #de6e29;
+  --chart-4: #d44996;
+  --chart-5: #be8403;
+  --chart-6: #8d67d2;
+  --chart-7: #6d9d2d;
+  --chart-8: #369dd1;
+  --chart-grid: #1d2228;
+  --chart-axis: #848d98;
+
+  /* dark ramp flips: low values recede into the surface, high values glow */
+  --seq-empty: #191f26;
+  --seq-1: #0c625d;
+  --seq-2: #04837c;
+  --seq-3: #14a49c;
+  --seq-4: #3dc5bb;
+  --seq-5: #7ce6dd;
+
+  --sidebar: #0d131b;
+  --sidebar-foreground: #d3d8de;
+  --sidebar-muted: #979faa;
+  --sidebar-primary: #55d6c7;
+  --sidebar-primary-foreground: #001b1c;
+  --sidebar-accent: #1f2834;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1f2731;
+  --sidebar-ring: #55d6c7;
+
+  --elev-card: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --elev-pop: 0 14px 36px -10px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html {
+    @apply font-sans;
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overflow-x: clip;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* numbers that sit in columns or update in place never jitter */
+  table, time, [data-numeric], .recharts-cartesian-axis-tick-value, .recharts-tooltip-wrapper {
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  /* full-strength focus for anything focusable that is not a shadcn primitive (links, map shapes, table rows) */
+  a:focus-visible, [tabindex]:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  svg [tabindex]:focus-visible {
+    outline: none;
+    stroke: var(--foreground);
+    stroke-width: 1.5px;
+  }
+}
+
+/* big figures: KPI values, report headline numbers. Condensed width, tabular, tight tracking */
+@utility figure {
+  font-variant-numeric: tabular-nums;
+  font-stretch: 88%;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* inline numbers inside prose (Ask Pulse answers, report narrative) */
+@utility num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@utility surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elev-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root, .dark {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-count: 0ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root, .dark {
+    color-scheme: light;
+    --background: #ffffff;
+    --card: #ffffff;
+    --foreground: #000000;
+    --card-foreground: #000000;
+    --muted-foreground: #3d444d;
+    --border: #c9ced5;
+    --elev-card: none;
+  }
+  body {
+    background: #ffffff;
+    font-size: 11pt;
+  }
+  section, figure, table, [data-print-block] {
+    break-inside: avoid;
+  }
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+}
