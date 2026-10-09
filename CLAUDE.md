@@ -57,8 +57,25 @@ seed: npm run db:seed         (first run: npm install && npm run setup && npm ru
 - 2026-10-09 (from nexusflow): GET filter forms with defaultValue must be keyed on searchParams, and multiple dialogs need distinct keys. (why: stale filter after Clear; dialog never closed)
 - 2026-10-09 (from nexusflow): E2E: while an alertdialog is open the page is aria-hidden; wait for the dialog to close (and poll the server) before asserting a delete. Success toasts fire only after the server confirms.
 - 2026-10-09 (from nexusflow): npm 11 blocks install scripts; approvals live in package.json `allowScripts` (`npm install-scripts approve <pkg>`). typecheck runs `next typegen` first.
-- 2026-10-09 (from nexusflow): Agents: write multi-line source with the Write/Edit tools, not bash heredocs (apostrophes/backticks broke heredocs repeatedly; no python on this machine).
+- 2026-10-09 (from nexusflow): Agents: write multi-line source with the Write/Edit tools, not bash heredocs (apostrophes/backticks broke heredocs repeatedly).
 - 2026-10-09 (from nexusflow): Docs agents must cite only paths that exist (verify against a real file listing); an unverified architecture doc invented ~20 files.
+- 2026-10-09: Billing is the explicit `event.billing` column (monthly|annual), never a product-name convention. Annual: revenue = amount billed, MRR = amount/12, active 12 months.
+- 2026-10-09: Ask Pulse honesty: the sentence and the "Show the numbers" table come from ONE billed-revenue bridge (src/server/insights/drivers.ts) whose rows sum to the total to the cent; never name a driver whose row contradicts the sentence. Every number in a message is registered via collector().t() so the guard can check it.
+- 2026-10-09: Demo data is calibrated: tune src/server/seed/generator.ts and rerun tests/unit/demo-story.test.ts (3 anchors) after any metric or generator change.
+- 2026-10-09: Ledger/metrics caches are keyed by (workspaceId, dataVersion) and per-ledger WeakMaps; pass a ctx with the current dataVersion after replaceEvents.
+- 2026-10-09: Drill-down and weekly reports never re-derive numbers: breakdown services group/sort/page metrics.ts output; report figures come only from buildReportPayload.
+- 2026-10-09: Weekly report week (D7) = latest complete ISO week ending on or before min(yesterday, last event date); a partially covered comparison week shows n/a. E2E fixtures start on a Monday and end on a Sunday.
+- 2026-10-09: Route handlers do NOT get Next's server-action origin check: add it yourself (see src/app/api/import/route.ts). Cap rows/bytes before parsing; MAX_ROWS x MAX_AMOUNT must stay below MAX_SAFE_INTEGER.
+- 2026-10-09: Server error codes are a closed union (src/server/errors.ts); add a code, never match message text in the UI.
+- 2026-10-09: Layout audits must include a NON-demo workspace with data (the demo hides actions such as Load demo data).
+- 2026-10-09: Never put sr-only on a <table> (wrap it in a div); grid children holding tables need min-w-0; base-ui DialogContent is a grid, give it grid-cols-[minmax(0,1fr)].
+- 2026-10-09: Animated numbers keep the final value in an sr-only span; e2e reads that or emulates reduced motion. Wait for hydration before keyboard shortcuts in e2e.
+- 2026-10-09: When changing displayed copy or a money format, grep tests/e2e for the old string/regex.
+- 2026-10-09: Print CSS must force `html { color-scheme: light; background: #fff }`; next-themes sets color-scheme inline.
+- 2026-10-09: Sidebar active state uses the longest matching href (nested /reports/weekly).
+- 2026-10-09: E2E runs on port 3140 with one Playwright project per spec (own x-forwarded-for); only one `next dev` per folder can run, so agents must wait for the lock instead of killing processes.
+- 2026-10-09: Never rewrite a file via a script that truncates it before the new content is built; untracked files have no git backup.
+- 2026-10-09: `npm audit --omit=dev` still lists the drizzle-kit/esbuild chain (dev tooling, 4 moderate); never claim it is clean.
 
 ## Deeper docs
 - docs/architecture.md
