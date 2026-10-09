@@ -1,7 +1,8 @@
 import { latestCompleteMonth, monthStart, todayIn } from "@/server/domain/dates";
 import { ledgerForecast, type Forecast } from "@/server/domain/forecast";
-import { activeAt, avgMonthlyChurn, changePct, churn, conversion, monthlyRevenue, monthRanges, mrrAt, pointsChange, revenue, topProducts, type ProductRow } from "@/server/domain/metrics";
+import { activeAt, avgMonthlyChurn, changePct, churn, conversion, countryPerformance, monthlyRevenue, monthRanges, mrrAt, pointsChange, revenue, topProducts, type ProductRow } from "@/server/domain/metrics";
 import { resolvePeriod, type PeriodKey } from "@/server/domain/period";
+import { COUNTRY_BY_ALPHA2, countryName } from "@/lib/countries";
 import { reportHref } from "@/lib/report-params";
 import { loadLedger } from "./data";
 import type { Ctx } from "@/server/context";
@@ -81,6 +82,6 @@ export function getDashboard(ctx: Ctx, periodKey: PeriodKey, now: Date): Dashboa
     trend: last12.flatMap((m, i) => (live(m) ? [{ month: m.month, revenueCents: rev12[i] }] : [])),
     forecast,
     topProducts: topProducts(ledger, cur, prev, 5).map((p) => (p.isOther ? p : { ...p, href: reportHref({ metric: "revenue", dim: "country", product: p.name, period: periodKey }) })),
-    countries: [], // SLICE-4
+    countries: countryPerformance(ledger, cur, prev).map((c) => ({ ...c, name: countryName(c.code), numeric: COUNTRY_BY_ALPHA2.get(c.code)?.numeric ?? null, href: reportHref({ metric: "revenue", dim: "segment", country: c.code, period: periodKey }) })),
   };
 }

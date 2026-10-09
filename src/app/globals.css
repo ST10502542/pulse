@@ -21,6 +21,9 @@
   /* DESIGN.md scale has a 13px step Tailwind lacks: text-body-sm */
   --text-body-sm: 13px;
   --text-body-sm--line-height: 1.45;
+  /* DESIGN.md Drill-down headline figure: 44px from md up (text-3xl below) */
+  --text-figure-xl: 44px;
+  --text-figure-xl--line-height: 1.05;
   /* DESIGN.md typography.answer */
   --text-answer: 17px;
   --text-answer--line-height: 1.6;

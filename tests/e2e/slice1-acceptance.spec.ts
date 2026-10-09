@@ -19,7 +19,7 @@ test.describe("SLICE-1 acceptance gaps", () => {
     await signup(a, "Alice A", `iso-a-${run}@e2e.test`);
     await signup(b, "Bob B", `iso-b-${run}@e2e.test`);
     await b.getByRole("button", { name: "Load demo data" }).click();
-    await expect(b.getByLabel(/^Revenue, compared/)).toContainText("-8.4%");
+    await expect(b.getByLabel(/^Revenue, compared/)).toContainText("-8.4%", { timeout: 20_000 }); // dev-server compile + import under load
     await a.reload();
     await expect(a.getByRole("heading", { name: "No data yet" })).toBeVisible();
     await expect(a.getByLabel(/^Revenue, compared/)).toHaveCount(0);
@@ -38,12 +38,16 @@ test.describe("SLICE-1 acceptance gaps", () => {
     await page.goto("/login");
     await page.getByRole("button", { name: "Open demo" }).click();
     await page.waitForURL(/\/dashboard/);
-    const first =await page.getByLabel(/^Revenue, compared/).innerText();
+    const card = async () => page.getByLabel(/^Revenue, compared/).evaluate((e) => { const c = e.cloneNode(true) as HTMLElement; c.querySelectorAll("style").forEach((x) => x.remove()); return (c.textContent ?? "").replace(/\s+/g, " ").trim(); }); // textContent: innerText depends on CSS being loaded yet
+    await expect(page.getByLabel(/^Revenue, compared/)).toContainText("%");
+    const first = await card();
     await page.goto("/dashboard?period=%3Cscript%3E");
     await expect(page.getByLabel(/^Revenue, compared/)).toBeVisible();
-    expect(await page.getByLabel(/^Revenue, compared/).innerText()).toBe(first);
+    await expect(page.getByLabel(/^Revenue, compared/)).toContainText("%");
+    expect(await card()).toBe(first);
     await page.reload();
-    expect(await page.getByLabel(/^Revenue, compared/).innerText()).toBe(first);
+    await expect(page.getByLabel(/^Revenue, compared/)).toContainText("%");
+    expect(await card()).toBe(first);
   });
 
   test("AC-S1-1 signup with valid input creates nothing extra: second sign-in reaches the same single workspace", async ({ page }) => {

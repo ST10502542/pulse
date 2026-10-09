@@ -37,6 +37,18 @@ export default function Loading() {
           ))}
         </div>
       </div>
+      <div className="grid gap-4 xl:grid-cols-12">
+        <div className="surface space-y-3 p-4 md:p-5 xl:col-span-5 xl:col-start-8 xl:row-start-1">
+          <Skeleton className="h-4 w-32" />
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-9 w-full" />
+          ))}
+        </div>
+        <div className="surface p-4 md:p-5 xl:col-span-7 xl:col-start-1 xl:row-start-1">
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="mt-4 aspect-2/1 w-full" />
+        </div>
+      </div>
     </div>
   );
 }

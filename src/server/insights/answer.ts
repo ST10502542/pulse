@@ -1,6 +1,7 @@
 // Pure answer builders: (intent, period, ledger, today) -> AskAnswer. No DB, no clock, no I/O.
 // Every deterministic message is checked against the display strings its builder formatted (guard.ts).
 import { compactMoney, figureMoney, fmtChange, fmtPct, fmtPts, fmtRateChange, formatMoney } from "@/lib/format";
+import { countryName } from "@/lib/countries";
 import type { ReportParams } from "@/lib/report-params";
 import { addMonths, latestCompleteMonth } from "@/server/domain/dates";
 import { ledgerForecast } from "@/server/domain/forecast";
@@ -28,14 +29,7 @@ const LABEL = "Pulse analysis" as const;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthName = (m: string) => `${MON[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const int = (n: number) => n.toLocaleString("en-US");
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
-const countryLabel = (code: string) => {
-  try {
-    return regionNames.of(code) ?? code;
-  } catch {
-    return code; // not a valid region code
-  }
-};
+const countryLabel = countryName;
 
 type Built = { message: string; allowed: string[]; numbers?: NumbersRow[]; premiseCorrected?: boolean };
 

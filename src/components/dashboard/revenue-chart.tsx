@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { buildTrendRows, monthLabel, monthTick, PERIOD_MONTHS, type TrendRow } from "@/components/dashboard/chart-data";
 import { ChartContainer } from "@/components/ui/chart";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { compactMoney, figureMoney, fmtChange, formatMoney } from "@/lib/format";
+import { reportHref, type ReportParams } from "@/lib/report-params";
 import type { DashboardData } from "@/server/services/dashboard";
 
 const AXIS = { fill: "var(--chart-axis)", fontSize: 12 };
@@ -53,12 +56,14 @@ function Swatch({ dashed, band }: { dashed?: boolean; band?: boolean }) {
  * A figure with a visible legend, direct "Forecast" label and an sr-only data table.
  */
 export function RevenueChart({ trend, forecast, periodKey }: Pick<DashboardData, "trend" | "forecast"> & { periodKey: string }) {
+  const router = useRouter();
   const gid = useId().replace(/\W/g, "");
   const reduced = useReducedMotion();
   const rows = buildTrendRows(trend, forecast);
   const lastActual = trend.at(-1)?.month;
   const span = periodKey in PERIOD_MONTHS ? PERIOD_MONTHS[periodKey as keyof typeof PERIOD_MONTHS] : 0;
   const periodStart = span > 0 && trend.length > span ? trend[trend.length - Math.max(span, 2)].month : undefined;
+  const drill = reportHref({ metric: "revenue", dim: "segment", period: periodKey as ReportParams["period"] });
   const animate = { isAnimationActive: !reduced, animationDuration: 500, animationEasing: "ease-out" as const };
 
   return (
@@ -67,6 +72,9 @@ export function RevenueChart({ trend, forecast, periodKey }: Pick<DashboardData,
         <h2 id={`${gid}-t`} className="text-sm font-semibold">
           Revenue trend
         </h2>
+        <Link href={drill} className="text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none">
+          Break down revenue
+        </Link>
         <ul className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
           <li className="flex items-center gap-2">
             <Swatch />
@@ -101,7 +109,16 @@ export function RevenueChart({ trend, forecast, periodKey }: Pick<DashboardData,
             className="mt-4 aspect-auto min-h-55 w-full flex-1 justify-start md:min-h-70 [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-solid [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
             initialDimension={{ width: 640, height: 280 }}
           >
-            <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} accessibilityLayer>
+            <ComposedChart
+              data={rows}
+              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+              accessibilityLayer
+              className="cursor-pointer"
+              onClick={(s) => {
+                const row = rows[Number(s.activeIndex)];
+                if (row && !row.isForecast) router.push(drill); // the link above is the keyboard path
+              }}
+            >
               <defs>
                 <linearGradient id={`${gid}-fill`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.22} />

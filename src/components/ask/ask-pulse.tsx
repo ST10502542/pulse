@@ -95,7 +95,7 @@ export function AskPulse() {
               {question.length} / {MAX_QUESTION_LENGTH}
             </p>
           </form>
-          <div className="space-y-4">
+          <div>
           <div aria-live="polite" aria-busy={pending}>
             {pending && (
               <div className="space-y-2" role="status">

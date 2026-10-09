@@ -302,3 +302,98 @@ export function countryPerformance(l: Ledger, r: Range, prev: Range): CountryRow
   const total = all.reduce((s, [, v]) => s + v, 0);
   return all.map(([code, v]) => ({ code, revenueCents: v, sharePct: (v / total) * 100, changePct: changePct(v, before.get(code) ?? 0) }));
 }
+
+// ---------- drill-down (SLICE-4): the same definitions as the KPIs, split per row ----------
+
+export const DRILL_METRICS = ["revenue", "mrr", "customers", "churn", "acquisition"] as const;
+export type DrillMetric = (typeof DRILL_METRICS)[number];
+export type Filters = { segment?: string; product?: string; country?: string };
+export type Contribution = { customerId: string; attrs: Attrs; value: number };
+
+const matches = (a: Attrs, f: Filters) =>
+  (!f.segment || a.segment === f.segment) && (!f.product || a.product === f.product) && (!f.country || a.country === f.country);
+const attrsOf = (e: Ev): Attrs => ({ segment: e.segment, product: e.product, country: e.country });
+
+/**
+ * What each row of a metric contributes in range r (filters AND-ed). Sum of values === the KPI value for the same range:
+ * revenue = billed cents of new/renewal rows; acquisition = `new` rows (as acquisitions()); churn = churn-role events;
+ * mrr / customers = live customers at r.end with their state's attrs (mrrAt / activeAt).
+ */
+export function contributions(l: Ledger, metric: DrillMetric, r: Range, f: Filters = {}): Contribution[] {
+  const out: Contribution[] = [];
+  if (metric === "mrr" || metric === "customers") {
+    for (const [customerId, c] of l.customers) {
+      const s = stateAt(c.states, r.end);
+      if (isLive(s, r.end) && matches(s.attrs, f)) out.push({ customerId, attrs: s.attrs, value: metric === "mrr" ? s.mrrCents : 1 });
+    }
+    return out;
+  }
+  for (const e of l.events) {
+    if (!inRange(e.date, r)) continue;
+    const hit = metric === "revenue" ? e.type === "new" || e.type === "renewal" : metric === "acquisition" ? e.type === "new" : e.role === "churn";
+    if (hit && matches(attrsOf(e), f)) out.push({ customerId: e.customerId, attrs: attrsOf(e), value: metric === "revenue" ? e.amountCents : 1 });
+  }
+  return out;
+}
+
+/** The customer's MRR at the end of d (0 when not active). */
+export function customerMrrAt(l: Ledger, customerId: string, d: string): number {
+  const s = stateAt(l.customers.get(customerId)?.states ?? [], d);
+  return isLive(s, d) ? s.mrrCents : 0;
+}
+
+// Live customers on a day grouped by (segment, product, country): one customer scan per ledger + day, then any filter/grouping reads the few combos.
+const comboCache = new WeakMap<Ledger, Map<string, { attrs: Attrs; n: number }[]>>();
+function liveCombos(l: Ledger, d: string): { attrs: Attrs; n: number }[] {
+  let m = comboCache.get(l);
+  if (!m) comboCache.set(l, (m = new Map()));
+  let out = m.get(d);
+  if (!out) {
+    if (m.size >= 512) m.clear(); // same bound as snapCache
+    const by = new Map<string, { attrs: Attrs; n: number }>();
+    for (const c of l.customers.values()) {
+      const s = stateAt(c.states, d);
+      if (!isLive(s, d)) continue;
+      const k = `${s.attrs.segment}\t${s.attrs.product}\t${s.attrs.country}`;
+      const hit = by.get(k);
+      if (hit) hit.n++;
+      else by.set(k, { attrs: s.attrs, n: 1 });
+    }
+    m.set(d, (out = [...by.values()]));
+  }
+  return out;
+}
+
+/**
+ * Average monthly churn rate (%) per group over the whole months of r, filters AND-ed. Per month: churn events in the group / customers
+ * of the group active the day before (months with no base are skipped). With no filter and a constant key this equals avgMonthlyChurn().
+ */
+export function avgChurnRates(l: Ledger, r: Range, key: (a: Attrs) => string, f: Filters = {}): Map<string, number | null> {
+  const rates = new Map<string, number[]>();
+  const last = r.end.slice(0, 7);
+  // One pass over the ledger: churn counts per month per group (events are not rescanned per month).
+  const byMonth = new Map<string, Map<string, number>>();
+  const first = r.start.slice(0, 7);
+  for (const e of l.events) {
+    const m = e.date.slice(0, 7);
+    if (e.role !== "churn" || m < first || m > last || !matches(attrsOf(e), f)) continue;
+    let c = byMonth.get(m);
+    if (!c) byMonth.set(m, (c = new Map()));
+    const k = key(attrsOf(e));
+    c.set(k, (c.get(k) ?? 0) + 1);
+  }
+  for (let m = first; m <= last; m = addMonths(m, 1)) {
+    const range = { start: monthStart(m), end: monthEnd(m) };
+    const churned = byMonth.get(m) ?? new Map<string, number>();
+    const day = addDays(range.start, -1);
+    const base = new Map<string, number>();
+    for (const { attrs, n } of liveCombos(l, day)) {
+      if (!matches(attrs, f)) continue;
+      const k = key(attrs);
+      base.set(k, (base.get(k) ?? 0) + n);
+    }
+    for (const [k, b] of base) rates.set(k, [...(rates.get(k) ?? []), ((churned.get(k) ?? 0) / b) * 100]);
+    for (const k of churned.keys()) if (!rates.has(k)) rates.set(k, []);
+  }
+  return new Map([...rates].map(([k, v]) => [k, v.length ? v.reduce((a, b) => a + b, 0) / v.length : null]));
+}

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
+import { CountryList } from "@/components/dashboard/country-list";
 import { DataBanner } from "@/components/dashboard/data-banner";
+import { GeoMap } from "@/components/dashboard/geo-map";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { LoadDemoButton } from "@/components/dashboard/load-demo-button";
 import { PeriodSelect } from "@/components/dashboard/period-select";
@@ -60,6 +62,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </div>
         <div className="min-w-0 xl:col-span-5">
           <TopProducts products={d.topProducts} periodLabel={d.period.label} />
+        </div>
+      </div>
+      <div className="grid gap-4 xl:grid-cols-12">
+        {/* DOM order = visual order: the ranking (the accessible reading of the map) first, then the map; side by side at xl */}
+        <div className="min-w-0 xl:col-span-5 xl:col-start-8 xl:row-start-1">
+          <CountryList countries={d.countries} periodLabel={d.period.label} />
+        </div>
+        <div className="min-w-0 xl:col-span-7 xl:col-start-1 xl:row-start-1">
+          <GeoMap countries={d.countries} periodLabel={d.period.label} />
         </div>
       </div>
     </>

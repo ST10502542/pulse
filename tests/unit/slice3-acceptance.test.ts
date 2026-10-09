@@ -1,5 +1,6 @@
 // SLICE-3 acceptance (Ask Pulse). Independent of the builders' tests: the expected numbers are recomputed here from the RAW events
 // with a small local simulation (no metrics.ts, no insights code), then compared with what the public `ask` service says.
+import { countryName } from "@/lib/countries";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/server/env";
 import { fmtNum1 } from "@/lib/format";
@@ -98,7 +99,7 @@ describe("demo workspace, recomputed from raw events", () => {
     expect(parts.length).toBeGreaterThanOrEqual(2);
     expect(parts.reduce((s, r) => s + cents(r.effect!), 0)).toBe(rawTotal); // exact, to the cent
     const entRow = rows.find((r) => r.label === "New customers: Enterprise")!;
-    expect(entRow.context).toBe("Enterprise acquisitions 47 → 39, -17%");
+    expect(entRow.context).toMatch(/^Enterprise acquisitions 47 → 39, -17%; new revenue last period \$/);
     expect(entRow.href).toMatch(/^\/reports\?/);
     const churn = rows.find((r) => r.label === "Churned customers")!;
     expect(churn.context).toBe("Churn 3.1% → 4.8%");
@@ -151,7 +152,7 @@ describe("demo workspace, recomputed from raw events", () => {
     for (const e of raw) if ((e.type === "new" || e.type === "renewal") && e.date >= "2026-09-01" && e.date <= "2026-09-30") byCountry.set(e.country, (byCountry.get(e.country) ?? 0) + e.amountCents);
     const ranked = [...byCountry.entries()].sort((a, b) => b[1] - a[1]);
     const co = await ask(ctx, "Which countries performed best and worst last month?", NOW);
-    const best = new Intl.DisplayNames("en", { type: "region" }).of(ranked[0][0])!;
+    const best = countryName(ranked[0][0]);
     expect(co.message).toContain(`Best country for September 2026: ${best}`);
 
     const f = await ask(ctx, "What is the revenue forecast?", NOW);
@@ -208,7 +209,7 @@ describe("AC-S4-4 bridge on a hand-built fixture (annual customers per D1/D4)", 
     expect(eff("Churned customers")).toBe(-2000);
     expect(eff("Retained: expansion")).toBe(2000);
     expect(eff("Retained: contraction")).toBe(-500);
-    expect(eff("Annual renewal timing")).toBe(-120_000);
+    expect(eff("Annual billing timing")).toBe(-120_000);
     expect(a.message).toMatch(/^Revenue decreased /);
   });
 });
@@ -401,13 +402,13 @@ describe.each([
     const drop = (seg: string) => newRev(q0, q1, seg) - newRev(p0, p1, seg);
     expect(drop("Enterprise")).toBeLessThan(drop("Mid-Market"));
     expect(drop("Enterprise")).toBeLessThan(drop("SMB"));
-    expect(rows.find((r) => r.label === "New customers: Enterprise")!.context).toBe("Enterprise acquisitions 47 → 39, -17%");
+    expect(rows.find((r) => r.label === "New customers: Enterprise")!.context).toMatch(/^Enterprise acquisitions 47 → 39, -17%; new revenue last period \$/);
     expect(Math.abs(churn.effect ? cents(churn.effect) : 0)).toBeGreaterThanOrEqual(0.1 * Math.abs(total));
   });
 
-  it("annual renewal timing is < 10% of |total change|", async () => {
+  it("annual billing timing is < 10% of |total change|", async () => {
     const a = await ask(ctx, "Why did revenue decrease this month?", new Date(`${today}T12:00:00Z`));
-    const timing = a.numbers!.find((r) => r.label === "Annual renewal timing");
+    const timing = a.numbers!.find((r) => r.label === "Annual billing timing");
     expect(timing ? Math.abs(cents(timing.effect!)) : 0).toBeLessThan(0.1 * Math.abs(total));
     // independent: billed annual renewals in either month, as a share of the total change
     const annual = sum((e) => e.type === "renewal" && e.billing === "annual" && (inR(e, q0, q1) || inR(e, p0, p1)));
@@ -441,10 +442,10 @@ describe.each([[3], [12]])("D6.3 %i-month periods: lifecycle classification by a
     const u = 10_000;
     expect(eff("New customers: SMB")).toBe((n - 1) * u);
     expect(eff("Churned customers")).toBe(-(n - 1) * u);
-    expect(eff("Joined last period (full period this time)")).toBe(j * u);
+    expect(eff("Full period for recent joiners")).toBe(j * u);
     expect(eff("Retained: expansion")).toBe(0);
     expect(eff("Retained: contraction")).toBe(0);
-    expect(eff("Annual renewal timing")).toBe(0);
+    expect(eff("Annual billing timing")).toBe(0);
     expect(cents(r.at(-1)!.effect!)).toBe(j * u);
     expect(r.slice(0, -1).reduce((s, x) => s + cents(x.effect!), 0)).toBe(j * u);
     expect(a.message).toMatch(/^Revenue increased /);

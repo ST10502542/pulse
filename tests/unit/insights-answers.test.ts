@@ -34,7 +34,7 @@ describe("planted headline (AC-S4-2)", () => {
     const rows = a.numbers!;
     const cents = (s: string) => Math.round(Number(s.replace(/[^0-9.-]/g, "")) * 100);
     const ent = rows.find((r) => r.label === "New customers: Enterprise")!;
-    expect(ent.context).toBe("Enterprise acquisitions 47 → 39, -17%");
+    expect(ent.context).toMatch(/^Enterprise acquisitions 47 → 39, -17%; new revenue last period \$/);
     expect(ent.effect).toMatch(/^\+\$/); // new customers can only add revenue; the sentence does not claim they caused the decrease
     expect(ent.href).toBe("/reports?metric=acquisition&dim=product&segment=Enterprise");
     const churn = rows.find((r) => r.label === "Churned customers")!;
@@ -70,7 +70,7 @@ describe("direction honesty, flat, no driver (AC-S4-7)", () => {
   ]);
   it("corrects a wrong premise and says so structurally", () => {
     const a = ask("Why did revenue decrease this month?", rising, "2026-09-09");
-    expect(a.message).toBe("Revenue actually increased 100%, primarily because new enterprise customer revenue ($100).");
+    expect(a.message).toBe("Revenue actually increased 100%, primarily because of new enterprise customer revenue ($100).");
     expect(a.premiseCorrected).toBe(true);
     const ok = ask("Why did revenue increase this month?", rising, "2026-09-09");
     expect(ok.message.startsWith("Revenue increased 100%")).toBe(true);

@@ -252,7 +252,7 @@ function selfCheck(events: Ev[], months: string[], Qi: number, Pi: number) {
   if (aq !== CFG.entQ || ap !== CFG.entP || fmtChange(changePct(ap, aq)) !== "-17%") fail(`enterprise acquisitions ${aq} -> ${ap}`);
   const [cq, cp] = [churn(l, rq).rate, churn(l, rp).rate];
   if (cq === null || cp === null || fmtPct(cq) !== "3.1%" || fmtPct(cp) !== "4.8%") fail(`churn ${cq} -> ${cp}`);
-  // Honest sentence: the dollars of lost Enterprise deals must be a material share of the revenue drop.
+  // Calibration only (not the Ask bridge): Enterprise new-deal dollars in Q minus P (the lost big deals) must be >= MIN_ACQ_SHARE of the revenue drop Q -> P.
   const entMrr = (r: { start: string; end: string }) =>
     events.filter((e) => e.type === "new" && e.segment === "Enterprise" && e.date >= r.start && e.date <= r.end).reduce((n, e) => n + e.amountCents, 0);
   const drop = revenue(l, rq) - revenue(l, rp);

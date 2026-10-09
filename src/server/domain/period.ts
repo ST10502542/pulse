@@ -70,3 +70,6 @@ export function weekPeriod(today: string): Period {
 
 export const parsePeriodKey = (v: unknown): PeriodKey =>
   typeof v === "string" && Object.hasOwn(PERIODS, v) ? (v as PeriodKey) : "1m";
+
+/** "Sep 2026" for a YYYY-MM key. */
+export const monthLabel = (m: string) => `${mon(m)} ${m.slice(0, 4)}`;
