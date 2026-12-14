@@ -70,3 +70,7 @@ Next.js 16 (App Router, server actions) with React 19, SQLite via better-sqlite3
 ## Zero-spend notes
 
 Everything is free and open source and runs locally: SQLite file database, no hosted services, no analytics or telemetry, no API keys. The map uses the bundled `world-atlas` package. Ollama is optional and local. `.env*` files are gitignored; only `.env.example` with placeholders is committed.
+
+## License
+
+See [LICENSE](LICENSE).
