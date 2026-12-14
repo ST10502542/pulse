@@ -73,4 +73,4 @@ Everything is free and open source and runs locally: SQLite file database, no ho
 
 ## License
 
-See [LICENSE](LICENSE).
+All rights reserved, view only. See [LICENSE](LICENSE).
