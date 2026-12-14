@@ -2,7 +2,15 @@
 
 An executive analytics dashboard for small and mid-size SaaS founders and execs. Load a CSV of business events (or the built-in demo) and get KPIs with period comparison, a revenue trend with a 3-month forecast, top products, a world map, drill-down reports, a deterministic "Ask Pulse" question box, and a weekly executive report you can print to PDF.
 
-Portfolio MVP. Zero spend: no paid APIs, no keys, no external services. One command to run locally.
+Portfolio MVP. Zero spend: no paid APIs, no keys, no external services. One command to run locally. All data is fictional demo data.
+
+![Pulse dashboard](docs/screenshots/home.png)
+
+## Live demo
+
+https://ldi-pulse.onrender.com
+
+It runs on a free Render instance, so the first load can take up to a minute while it wakes. The demo data resets each time it wakes. Click **Open demo** on the login page.
 
 ## Setup
 
